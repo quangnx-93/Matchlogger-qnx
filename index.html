@@ -1,0 +1,4084 @@
+<!DOCTYPE html>
+<html lang="vi" class="text-[12px]">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MatchLogger Pro - Nhập Liệu & Thống Kê Trận Đấu</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            pitch: {
+              950: '#060a12',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #060a12;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 3px;
+      height: 3px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .pitch-surface {
+      background-color: #064e3b;
+      background-image:
+        linear-gradient(to bottom, rgba(255,255,255,0.09) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255,255,255,0.09) 1px, transparent 1px);
+      background-size: 25% 20%;
+    }
+  </style>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<meta name="theme-color" content="#090d16">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  }
+</script>
+</head>
+<body class="flex items-center justify-center selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- ======================================================================= -->
+  <!-- FIXED 100dvh MOBILE-FIRST FLEX SHELL                                    -->
+  <!-- ======================================================================= -->
+  <div id="app" class="w-full max-w-lg h-[100dvh] bg-pitch-900 border-x border-slate-800/90 flex flex-col overflow-hidden relative shadow-2xl">
+
+    <!-- ===================================================================== -->
+    <!-- COMPACT TOP HEADER: TEAM SWITCHER, + ĐỘI, MANAGE & BACKUP             -->
+    <!-- ===================================================================== -->
+    <header class="shrink-0 bg-pitch-950 border-b border-slate-800 px-2.5 py-1.5 z-30 flex items-center gap-1.5">
+      <!-- Brand Logo Mark -->
+      <div class="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 shrink-0 shadow shadow-emerald-500/20" title="MatchLogger Pro">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polygon points="12 7 16.5 10.3 14.8 15.5 9.2 15.5 7.5 10.3"/>
+        </svg>
+      </div>
+
+      <!-- Team Switcher Dropdown -->
+      <select id="team-switcher-select" data-action="switch-team"
+        class="flex-1 min-w-0 h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-extrabold text-[11px] focus:outline-none focus:border-emerald-500 truncate">
+      </select>
+
+      <!-- + Đội Button -->
+      <button type="button" data-action="open-add-team"
+        class="h-8 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-[11px] flex items-center gap-0.5 shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>Đội</span>
+      </button>
+
+      <!-- Manage Team Button -->
+      <button type="button" data-action="open-manage-team" title="Quản lý đội bóng"
+        class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <!-- JSON Backup / Restore Modal Button -->
+      <button type="button" data-action="open-backup-modal" title="Sao lưu / Khôi phục JSON"
+        class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-400 border border-slate-700 flex items-center justify-center shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-3 pointer-events-none flex flex-col gap-1.5"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: ĐỘI HÌNH (PRE-MATCH SETUP)                                     -->
+    <!-- ===================================================================== -->
+    <main id="tab-lineup" class="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+
+      <!-- Match Info Compact Card -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5 space-y-2 shadow">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+            <span>Thông tin trận đấu</span>
+          </h2>
+          <button type="button" data-action="confirm-reset-match"
+            class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-700 text-amber-400 border border-slate-700 text-[10px] font-bold">
+            ↻ Tạo trận mới
+          </button>
+        </div>
+
+        <!-- Opponent & Date -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-0.5">Đối thủ</label>
+            <input type="text" id="input-opponent" data-field="opponent" placeholder="VD: U19 Viettel"
+              class="w-full h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-0.5">Ngày thi đấu</label>
+            <input type="date" id="input-match-date" data-field="date"
+              class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Match Type Segmented Toggle -->
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-0.5">Loại trận đấu</label>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button type="button" id="btn-type-friendly" data-action="set-match-type" data-type="friendly"
+              class="h-7 rounded-md text-[11px] font-black transition flex items-center justify-center">
+              Giao hữu
+            </button>
+            <button type="button" id="btn-type-tournament" data-action="set-match-type" data-type="tournament"
+              class="h-7 rounded-md text-[11px] font-black transition flex items-center justify-center">
+              Giải đấu
+            </button>
+          </div>
+        </div>
+
+        <!-- Tournament Selector Box (shown when Giải đấu is selected) -->
+        <div id="tournament-selector-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-extrabold text-amber-300">Chọn giải đấu</span>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="open-add-tournament" data-context="lineup"
+                class="px-2 py-0.5 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px]">
+                + Tạo giải
+              </button>
+              <button type="button" data-action="delete-tournament" data-context="lineup"
+                class="px-2 py-0.5 rounded bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-extrabold text-[10px]">
+                Xóa giải
+              </button>
+            </div>
+          </div>
+          <select id="select-match-tournament" data-field="tournamentId"
+            class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-amber-500/40 text-white font-bold text-[11px] focus:outline-none focus:border-amber-400">
+          </select>
+        </div>
+
+        <!-- Quick 4-Preset Half Duration Selector -->
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 mb-0.5">Thời lượng 1 hiệp (Không tính bù giờ)</label>
+          <div class="grid grid-cols-4 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button type="button" id="btn-dur-45" data-action="set-duration" data-dur="45"
+              class="h-7 rounded-md text-xs font-black transition flex items-center justify-center">45'</button>
+            <button type="button" id="btn-dur-40" data-action="set-duration" data-dur="40"
+              class="h-7 rounded-md text-xs font-black transition flex items-center justify-center">40'</button>
+            <button type="button" id="btn-dur-35" data-action="set-duration" data-dur="35"
+              class="h-7 rounded-md text-xs font-black transition flex items-center justify-center">35'</button>
+            <button type="button" id="btn-dur-30" data-action="set-duration" data-dur="30"
+              class="h-7 rounded-md text-xs font-black transition flex items-center justify-center">30'</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Pitch Lineup Card -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5 space-y-2 shadow">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+              Đội hình ra sân (<span id="starting-count">0</span>/11)
+            </h2>
+            <p class="text-[10px] text-slate-400">Chạm từng vị trí để chọn/đổi cầu thủ</p>
+          </div>
+          <select id="select-formation" data-action="change-formation"
+            class="h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white font-black text-xs focus:outline-none focus:border-emerald-500">
+            <option value="3-4-3">3-4-3</option>
+            <option value="4-2-3-1">4-2-3-1</option>
+            <option value="4-3-3">4-3-3</option>
+          </select>
+        </div>
+
+        <!-- Visual Green Pitch -->
+        <div class="pitch-surface rounded-xl border border-emerald-500/40 p-2 relative overflow-hidden shadow-inner">
+          <div class="absolute inset-x-1/4 top-0 h-6 border-b border-x border-white/15 rounded-b-lg pointer-events-none"></div>
+          <div class="absolute inset-x-1/4 bottom-0 h-6 border-t border-x border-white/15 rounded-t-lg pointer-events-none"></div>
+          <div class="absolute inset-x-0 top-1/2 border-t border-white/15 pointer-events-none"></div>
+          <div id="pitch-slots-container" class="relative z-10 flex flex-col gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-action="auto-fill-xi"
+            class="flex-1 h-8 rounded-lg bg-slate-700/80 hover:bg-slate-700 active:scale-95 text-[11px] font-extrabold text-emerald-300 border border-slate-600">
+            ✨ Tự xếp 11 người
+          </button>
+          <button type="button" data-action="clear-xi"
+            class="px-3 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-[11px] font-bold text-slate-400 border border-slate-700">
+            Xóa chọn
+          </button>
+        </div>
+      </section>
+
+      <!-- Bench & Roster Management -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5 space-y-2 shadow">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+              Dự bị (<span id="bench-count">0</span>) • Tổng đội (<span id="roster-count">0</span>)
+            </h2>
+          </div>
+          <button type="button" data-action="open-roster-modal"
+            class="h-7 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-[11px]">
+            + Quản lý cầu thủ
+          </button>
+        </div>
+
+        <div id="bench-list-container" class="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto pr-0.5"></div>
+      </section>
+
+      <!-- Start Match CTA -->
+      <button type="button" data-action="start-match-live"
+        class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-[0.98] text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5">
+        <span>Vào nhập liệu Trận đấu</span>
+        <span>→</span>
+      </button>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: TRẬN ĐẤU (LIVE MATCH LOGGER - FULL FLEX FILL & LARGE CONTROLS) -->
+    <!-- ===================================================================== -->
+    <main id="tab-live" class="hidden flex-1 min-h-0 flex flex-col p-2.5 gap-2 overflow-hidden">
+
+      <!-- 1. Compact Scoreboard & Match Clock Card (shrink-0) -->
+      <section class="shrink-0 bg-pitch-950 border border-slate-800 rounded-xl p-2 space-y-2 shadow-lg">
+        <!-- Teams & Score Row -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1 min-w-0">
+            <span id="live-match-type-tag" class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-400 block truncate">Giao hữu</span>
+            <span id="live-my-team" class="text-xs font-black text-white truncate block">U21 PVF</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1 rounded-xl shrink-0">
+            <span id="live-score-for" class="text-lg font-black text-emerald-400 tabular-nums leading-none">0</span>
+            <span class="text-slate-500 font-black text-xs">-</span>
+            <span id="live-score-against" class="text-lg font-black text-rose-500 tabular-nums leading-none">0</span>
+          </div>
+
+          <div class="flex-1 min-w-0 text-right">
+            <span class="text-[9px] font-extrabold uppercase tracking-wider text-rose-400 block">Đối thủ</span>
+            <span id="live-opponent" class="text-xs font-black text-white truncate block">Đối thủ</span>
+          </div>
+        </div>
+
+        <!-- Bidirectional [H1 | H2] Toggle + Digital Clock + Large [-1'] & [+1'] & Play/Pause -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5 flex items-center justify-between gap-1.5">
+          <!-- Bidirectional [ H1 | H2 ] Segmented Toggle -->
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0" role="group" aria-label="Chọn hiệp đấu">
+            <button type="button" id="btn-half-1" data-action="set-half" data-half="1"
+              class="h-10 px-3.5 text-xs font-extrabold rounded-lg transition">
+              H1
+            </button>
+            <button type="button" id="btn-half-2" data-action="set-half" data-half="2"
+              class="h-10 px-3.5 text-xs font-extrabold rounded-lg transition">
+              H2
+            </button>
+          </div>
+
+          <!-- Large -1' Button + Digital Clock + Large +1' Button -->
+          <div class="flex items-center gap-1.5 flex-1 justify-center">
+            <button type="button" data-action="adjust-seconds" data-delta="-60" aria-label="Giảm 1 phút"
+              class="h-10 min-w-[54px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-extrabold border border-slate-600 flex items-center justify-center shadow">
+              -1'
+            </button>
+
+            <div class="text-center min-w-[66px]">
+              <div id="live-clock-display" class="text-lg font-black font-mono text-amber-400 tabular-nums leading-none">00:00</div>
+              <div id="live-half-badge" class="text-[9px] font-bold text-slate-400 mt-0.5">Hiệp 1 • P.1'</div>
+            </div>
+
+            <button type="button" data-action="adjust-seconds" data-delta="60" aria-label="Tăng 1 phút"
+              class="h-10 min-w-[54px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-extrabold border border-slate-600 flex items-center justify-center shadow">
+              +1'
+            </button>
+          </div>
+
+          <!-- Play / Pause Button -->
+          <button type="button" id="btn-timer-toggle" data-action="toggle-timer"
+            class="h-10 px-2.5 rounded-lg font-black text-[11px] flex items-center justify-center gap-1 shadow active:scale-95 transition shrink-0">
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 3 Quick Action Buttons Row (shrink-0) -->
+      <section class="shrink-0 grid grid-cols-3 gap-1.5">
+        <button type="button" data-action="open-goal-modal"
+          class="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-[11px] shadow border-b-2 border-emerald-700 flex flex-col items-center justify-center leading-tight">
+          <span>+ BÀN THẮNG</span>
+          <span class="text-[9px] font-bold opacity-80">Ghi bàn & KT</span>
+        </button>
+
+        <button type="button" data-action="log-conceded"
+          class="h-11 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-black text-[11px] shadow border-b-2 border-rose-800 flex flex-col items-center justify-center leading-tight">
+          <span>BÀN THUA</span>
+          <span class="text-[9px] font-semibold opacity-85">1 chạm chốt phút</span>
+        </button>
+
+        <button type="button" data-action="open-sub-modal"
+          class="h-11 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-[11px] shadow border-b-2 border-amber-600 flex flex-col items-center justify-center leading-tight">
+          <span>THAY NGƯỜI</span>
+          <span class="text-[9px] font-bold opacity-80">Ra ⇄ Vào sân</span>
+        </button>
+      </section>
+
+      <!-- 3. Compact 4-Column Grid of 11 Players Currently on Pitch (shrink-0) -->
+      <section class="shrink-0 bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 space-y-1.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+            Trên sân (<span id="live-onpitch-count">11</span>)
+          </span>
+          <span class="text-[9px] font-bold text-slate-400">GK → DF → MF → FW</span>
+        </div>
+        <div id="live-onpitch-grid" class="grid grid-cols-4 gap-1"></div>
+      </section>
+
+      <!-- 4. Expanded Event Timeline Filling ALL Remaining Vertical Space (flex-1 min-h-0) -->
+      <section class="flex-1 min-h-0 bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700/70">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-200">
+            Diễn biến trận đấu (<span id="live-events-count">0</span>)
+          </span>
+          <button type="button" id="btn-toggle-timeline-order" data-action="toggle-timeline-order"
+            class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-extrabold text-sky-400 hover:text-sky-300">
+            ↓ Mới nhất
+          </button>
+        </div>
+        <div id="live-timeline-container" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+      </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: BÁO CÁO (POST-MATCH REPORT)                                    -->
+    <!-- ===================================================================== -->
+    <main id="tab-report" class="hidden flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+
+      <!-- Match Summary Card -->
+      <section class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-xl p-3 shadow space-y-2">
+        <div class="flex items-center justify-between gap-2 text-[10px]">
+          <span id="report-date-label" class="text-slate-400 font-semibold">--/--/----</span>
+          <span id="report-type-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold">Giao hữu</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div id="report-my-team" class="flex-1 font-extrabold text-xs text-white truncate">U21 PVF</div>
+          <div class="px-3 py-1 rounded-xl bg-slate-950 border border-slate-700 text-center shrink-0">
+            <div class="text-xl font-black tracking-tight tabular-nums leading-none">
+              <span id="report-score-for" class="text-emerald-400">0</span>
+              <span class="text-slate-600 mx-0.5">:</span>
+              <span id="report-score-against" class="text-rose-500">0</span>
+            </div>
+            <div id="report-regulation-label" class="text-[9px] font-bold uppercase text-slate-400 mt-0.5">Chuẩn 90'</div>
+          </div>
+          <div id="report-opponent" class="flex-1 font-extrabold text-xs text-white truncate text-right">Đối thủ</div>
+        </div>
+
+        <div id="report-events-summary" class="pt-2 border-t border-slate-700/80 space-y-1 text-[11px]"></div>
+      </section>
+
+      <!-- Save & Export Buttons -->
+      <section class="space-y-1.5">
+        <button type="button" data-action="save-match-archive"
+          class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-[0.98] text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5">
+          <span>💾 Lưu trận vào Lịch sử</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-action="copy-zalo-current"
+            class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-emerald-400 font-extrabold text-[11px] flex items-center justify-center gap-1">
+            <span>📋 Copy Báo Cáo (Zalo)</span>
+          </button>
+
+          <button type="button" data-action="export-csv-current"
+            class="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-sky-400 font-extrabold text-[11px] flex items-center justify-center gap-1">
+            <span>📊 Xuất CSV</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Sorted Regulation Minutes Table -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl overflow-hidden shadow">
+        <div class="px-3 py-2 border-b border-slate-700/80">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+            Thống kê phút thi đấu (Không bù giờ)
+          </h3>
+          <p class="text-[10px] text-slate-400">11 đá chính (GK → DF → MF → FW) + Dự bị vào sân sớm trước</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-[10px] font-extrabold uppercase text-slate-400 border-b border-slate-700">
+                <th class="py-1.5 px-2.5">Cầu thủ</th>
+                <th class="py-1.5 px-1.5 text-center">VT</th>
+                <th class="py-1.5 px-1.5 text-center">Phút</th>
+                <th class="py-1.5 px-1.5 text-center text-emerald-400">G</th>
+                <th class="py-1.5 px-2.5 text-center text-sky-400">A</th>
+              </tr>
+            </thead>
+            <tbody id="report-minutes-tbody" class="divide-y divide-slate-700/60 text-[11px]"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: LỊCH SỬ (MATCH ARCHIVE - TAP CARD DIRECTLY FOR DETAIL)         -->
+    <!-- ===================================================================== -->
+    <main id="tab-history" class="hidden flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-black uppercase tracking-wider text-white">Lịch sử trận đấu</h2>
+          <p class="text-[10px] text-slate-400">
+            Đội: <strong id="history-team-name" class="text-emerald-400">U21 PVF</strong> (<span id="history-total-count">0</span> trận) • Chạm thẻ trận để xem & sửa
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+        <button type="button" id="hist-filter-all" data-action="set-history-filter" data-filter="all"
+          class="h-7 rounded-md text-[11px] font-black transition">Tất cả</button>
+        <button type="button" id="hist-filter-friendly" data-action="set-history-filter" data-filter="friendly"
+          class="h-7 rounded-md text-[11px] font-black transition">Giao hữu</button>
+        <button type="button" id="hist-filter-tournament" data-action="set-history-filter" data-filter="tournament"
+          class="h-7 rounded-md text-[11px] font-black transition">Giải đấu</button>
+      </div>
+
+      <div id="history-list-container" class="space-y-2"></div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: DASHBOARD (QUARTERLY FRIENDLY & TOURNAMENT ANALYTICS)          -->
+    <!-- ===================================================================== -->
+    <main id="tab-dashboard" class="hidden flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+
+      <!-- Mode Switcher & Filters -->
+      <section class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 space-y-2 shadow">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Dashboard Thống Kê</h2>
+          <span id="dash-team-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-extrabold text-[10px]">U21 PVF</span>
+        </div>
+
+        <!-- 2 Exclusive Dashboard Modes -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+          <button type="button" id="dash-mode-friendly" data-action="set-dash-mode" data-mode="friendly"
+            class="h-8 rounded-md text-[11px] font-black transition">
+            Giao hữu (Theo 4 Quý)
+          </button>
+          <button type="button" id="dash-mode-tournament" data-action="set-dash-mode" data-mode="tournament"
+            class="h-8 rounded-md text-[11px] font-black transition">
+            Giải đấu (Theo Giải)
+          </button>
+        </div>
+
+        <!-- MODE 1: Giao hữu (Year + 4 Fixed Quarters ONLY) -->
+        <div id="dash-filter-friendly-box" class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <label class="text-[11px] font-bold text-slate-300 shrink-0">Năm:</label>
+            <select id="dash-friendly-year" data-action="dash-filter-change"
+              class="flex-1 h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-black text-xs focus:outline-none focus:border-emerald-500">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" id="dash-q-1" data-action="set-dash-quarter" data-q="1"
+              class="h-9 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center leading-tight">
+              <span>Quý 1</span>
+              <span class="text-[9px] opacity-75 font-semibold">T1–T3</span>
+            </button>
+            <button type="button" id="dash-q-2" data-action="set-dash-quarter" data-q="2"
+              class="h-9 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center leading-tight">
+              <span>Quý 2</span>
+              <span class="text-[9px] opacity-75 font-semibold">T4–T6</span>
+            </button>
+            <button type="button" id="dash-q-3" data-action="set-dash-quarter" data-q="3"
+              class="h-9 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center leading-tight">
+              <span>Quý 3</span>
+              <span class="text-[9px] opacity-75 font-semibold">T7–T9</span>
+            </button>
+            <button type="button" id="dash-q-4" data-action="set-dash-quarter" data-q="4"
+              class="h-9 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center leading-tight">
+              <span>Quý 4</span>
+              <span class="text-[9px] opacity-75 font-semibold">T10–T12</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MODE 2: Giải đấu (Year + Tournament Dropdown + + Tạo giải + Xóa giải) -->
+        <div id="dash-filter-tournament-box" class="hidden space-y-1.5">
+          <div class="grid grid-cols-3 gap-1.5">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-0.5">Năm</label>
+              <select id="dash-tour-year" data-action="dash-tour-year-change"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-black text-xs focus:outline-none focus:border-amber-400">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="text-[10px] font-bold text-slate-400">Giải đấu</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="open-add-tournament" data-context="dashboard"
+                    class="text-[10px] font-black text-amber-400 hover:text-amber-300">
+                    + Tạo giải
+                  </button>
+                  <button type="button" data-action="delete-tournament" data-context="dashboard"
+                    class="text-[10px] font-extrabold text-rose-400 hover:text-rose-300">
+                    Xóa giải
+                  </button>
+                </div>
+              </div>
+              <select id="dash-tour-select" data-action="dash-filter-change"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-[11px] focus:outline-none focus:border-amber-400">
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 KPI Summary Cards -->
+      <section class="grid grid-cols-2 gap-1.5">
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between">
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400">Số trận</div>
+            <div id="dash-kpi-matches" class="text-lg font-black text-white tabular-nums leading-tight">0</div>
+          </div>
+          <span class="text-emerald-400 font-black text-xs bg-slate-900 px-2 py-1 rounded-lg">TRẬN</span>
+        </div>
+
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between">
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400">Thắng - Hòa - Bại</div>
+            <div id="dash-kpi-wdl" class="text-xs font-black text-emerald-400 tabular-nums mt-0.5">0T - 0H - 0B</div>
+          </div>
+          <span class="text-sky-400 font-black text-[10px] bg-slate-900 px-2 py-1 rounded-lg">T-H-B</span>
+        </div>
+
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between">
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400">Bàn thắng / Bàn thua</div>
+            <div id="dash-kpi-goals" class="text-base font-black text-amber-400 tabular-nums leading-tight">0 / 0</div>
+          </div>
+          <span class="text-amber-400 font-black text-[10px] bg-slate-900 px-2 py-1 rounded-lg">BT/BB</span>
+        </div>
+
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between">
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400">Tổng phút toàn đội</div>
+            <div id="dash-kpi-total-mins" class="text-base font-black text-sky-400 tabular-nums leading-tight">0'</div>
+          </div>
+          <span class="text-rose-400 font-black text-[10px] bg-slate-900 px-2 py-1 rounded-lg">PHÚT</span>
+        </div>
+      </section>
+
+      <!-- Top 5 Ghi bàn & Kiến tạo (G/A) Leaderboard (NO Top 5 Minutes chart as requested) -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5 space-y-2 shadow">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+            ⭐ Top 5 Ghi bàn & Kiến tạo (G/A)
+          </h3>
+          <span class="text-[10px] font-bold text-slate-400">Tổng G + A</span>
+        </div>
+        <div id="dash-top-ga" class="space-y-1.5"></div>
+      </section>
+
+      <!-- Full Squad Sortable 8-Column Statistics Table -->
+      <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl overflow-hidden shadow">
+        <div class="p-2.5 border-b border-slate-700/80 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-white">
+              Bảng Thống Kê Toàn Đội
+            </h3>
+            <p class="text-[10px] text-slate-400">Chạm tiêu đề cột để sắp xếp</p>
+          </div>
+          <button type="button" data-action="export-dash-csv"
+            class="h-7 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-[10px] shrink-0">
+            📊 Xuất Excel / CSV
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[540px]">
+            <thead>
+              <tr class="bg-slate-900 text-[9px] font-extrabold uppercase text-slate-400 border-b border-slate-700 select-none">
+                <th data-action="sort-dash" data-key="name" class="py-1.5 px-2 sticky left-0 bg-slate-900 z-10 cursor-pointer hover:text-white">Cầu thủ <span id="sort-ind-name"></span></th>
+                <th data-action="sort-dash" data-key="pos" class="py-1.5 px-1.5 text-center cursor-pointer hover:text-white">VT <span id="sort-ind-pos"></span></th>
+                <th data-action="sort-dash" data-key="apps" class="py-1.5 px-1.5 text-center cursor-pointer hover:text-white">Trận <span id="sort-ind-apps"></span></th>
+                <th data-action="sort-dash" data-key="starts" class="py-1.5 px-1.5 text-center text-emerald-400 cursor-pointer hover:text-emerald-300">Chính <span id="sort-ind-starts"></span></th>
+                <th data-action="sort-dash" data-key="subIns" class="py-1.5 px-1.5 text-center text-amber-300 cursor-pointer hover:text-amber-200">Dự bị <span id="sort-ind-subIns"></span></th>
+                <th data-action="sort-dash" data-key="totalMins" class="py-1.5 px-1.5 text-center text-amber-400 cursor-pointer hover:text-amber-300">Tổng phút <span id="sort-ind-totalMins">▼</span></th>
+                <th data-action="sort-dash" data-key="starterMins" class="py-1.5 px-1.5 text-center text-emerald-300 cursor-pointer hover:text-emerald-200">Phút chính <span id="sort-ind-starterMins"></span></th>
+                <th data-action="sort-dash" data-key="subMins" class="py-1.5 px-1.5 text-center text-slate-300 cursor-pointer hover:text-white">Phút dự bị <span id="sort-ind-subMins"></span></th>
+                <th data-action="sort-dash" data-key="goals" class="py-1.5 px-1.5 text-center text-emerald-400 cursor-pointer hover:text-emerald-300">Bàn <span id="sort-ind-goals"></span></th>
+                <th data-action="sort-dash" data-key="assists" class="py-1.5 px-2 text-center text-sky-400 cursor-pointer hover:text-sky-300">Kiến tạo <span id="sort-ind-assists"></span></th>
+              </tr>
+            </thead>
+            <tbody id="dash-stats-tbody" class="divide-y divide-slate-700/60 text-[11px]"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BOTTOM FIXED 5-TAB NAVIGATION BAR (48px HEIGHT + CUSTOM SVG ICONS)    -->
+    <!-- ===================================================================== -->
+    <nav class="shrink-0 h-[48px] bg-pitch-950 border-t border-slate-800 px-1 z-30 flex items-center justify-between">
+      <!-- 1. Đội hình -->
+      <button type="button" id="nav-lineup" data-action="switch-tab" data-tab="lineup"
+        class="flex-1 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="12" y1="4" x2="12" y2="20"/>
+          <circle cx="12" cy="12" r="2.5"/>
+          <circle cx="7" cy="8" r="1" fill="currentColor"/>
+          <circle cx="17" cy="16" r="1" fill="currentColor"/>
+        </svg>
+        <span class="text-[10px] font-extrabold leading-none">Đội hình</span>
+      </button>
+
+      <!-- 2. Trận đấu (with pulsing green live dot when timer is running) -->
+      <button type="button" id="nav-live" data-action="switch-tab" data-tab="live"
+        class="flex-1 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 transition relative">
+        <div class="relative">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 2.5"/>
+            <path d="M9 2h6"/>
+            <path d="M12 2v3"/>
+          </svg>
+          <span id="nav-live-dot" class="hidden absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="nav-live-dot-solid" class="hidden absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <span class="text-[10px] font-extrabold leading-none">Trận đấu</span>
+      </button>
+
+      <!-- 3. Báo cáo -->
+      <button type="button" id="nav-report" data-action="switch-tab" data-tab="report"
+        class="flex-1 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+        <span class="text-[10px] font-extrabold leading-none">Báo cáo</span>
+      </button>
+
+      <!-- 4. Lịch sử -->
+      <button type="button" id="nav-history" data-action="switch-tab" data-tab="history"
+        class="flex-1 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+        <span class="text-[10px] font-extrabold leading-none">Lịch sử</span>
+      </button>
+
+      <!-- 5. Dashboard -->
+      <button type="button" id="nav-dashboard" data-action="switch-tab" data-tab="dashboard"
+        class="flex-1 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+        <span class="text-[10px] font-extrabold leading-none">Dashboard</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- TOP-ALIGNED MODALS (items-start pt-3, max-h-[62dvh] FOR KEYBOARD SAFETY)  -->
+  <!-- ======================================================================= -->
+
+  <!-- 1. GOAL FOR MODAL -->
+  <div id="modal-goal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-black text-white">⚽ Ghi nhận BÀN THẮNG</h3>
+          <p id="goal-step-subtitle" class="text-[11px] text-emerald-400 font-bold">Bước 1: Chạm người ghi bàn</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-goal"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <!-- Editable Minute + Full Squad Toggle -->
+      <div class="shrink-0 flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-300">Phút:</span>
+          <button type="button" data-action="nudge-minute" data-target="goal-minute-input" data-delta="-1"
+            class="w-8 h-8 rounded-lg bg-slate-800 text-white font-black text-xs">-1</button>
+          <input type="number" id="goal-minute-input" min="1" max="150"
+            class="w-12 h-8 rounded-lg bg-slate-900 border border-emerald-500/50 text-center text-xs font-black text-emerald-400 tabular-nums" />
+          <button type="button" data-action="nudge-minute" data-target="goal-minute-input" data-delta="1"
+            class="w-8 h-8 rounded-lg bg-slate-800 text-white font-black text-xs">+1</button>
+        </div>
+
+        <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer select-none">
+          <input type="checkbox" id="goal-show-full-squad" data-action="toggle-goal-full-squad" class="rounded accent-emerald-500 w-3.5 h-3.5" />
+          <span>Hiện cả đội</span>
+        </label>
+      </div>
+
+      <!-- Selected Scorer Preview (Step 2) -->
+      <div id="goal-scorer-preview-bar" class="hidden shrink-0 bg-emerald-500/15 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+        <div class="text-[11px]">
+          <span class="text-slate-400">Ghi bàn:</span>
+          <strong id="goal-scorer-preview-name" class="text-emerald-300 font-extrabold ml-1"></strong>
+        </div>
+        <button type="button" data-action="goal-back-step1" class="text-[11px] font-extrabold text-amber-400 underline">Chọn lại</button>
+      </div>
+
+      <div id="goal-players-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 gap-1.5 pr-0.5"></div>
+
+      <div id="goal-no-assist-box" class="hidden shrink-0 pt-0.5">
+        <button type="button" data-action="finalize-goal-no-assist"
+          class="w-full h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-extrabold text-xs">
+          Không có kiến tạo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SUBSTITUTION MODAL -->
+  <div id="modal-sub" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-black text-white">🔄 THAY NGƯỜI</h3>
+          <p class="text-[11px] text-amber-400 font-bold">Chạm 1 Người ra (trái) & 1 Người vào (phải)</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-sub"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <div class="shrink-0 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+        <span class="text-[11px] font-bold text-slate-300">Phút thay người:</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-action="nudge-minute" data-target="sub-minute-input" data-delta="-1"
+            class="w-8 h-8 rounded-lg bg-slate-800 text-white font-black text-xs">-1</button>
+          <input type="number" id="sub-minute-input" min="1" max="150"
+            class="w-12 h-8 rounded-lg bg-slate-900 border border-amber-400/50 text-center text-xs font-black text-amber-400 tabular-nums" />
+          <button type="button" data-action="nudge-minute" data-target="sub-minute-input" data-delta="1"
+            class="w-8 h-8 rounded-lg bg-slate-800 text-white font-black text-xs">+1</button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 grid grid-cols-2 gap-2 overflow-hidden">
+        <!-- Left: Người ra -->
+        <div class="flex flex-col min-h-0 bg-slate-950/80 border border-rose-500/30 rounded-xl p-1.5 overflow-hidden">
+          <div class="shrink-0 text-[10px] font-black uppercase text-rose-400 mb-1 px-1 flex justify-between">
+            <span>Người ra</span><span class="text-slate-500">Trên sân</span>
+          </div>
+          <div id="sub-out-list" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+        </div>
+
+        <!-- Right: Người vào -->
+        <div class="flex flex-col min-h-0 bg-slate-950/80 border border-emerald-500/30 rounded-xl p-1.5 overflow-hidden">
+          <div class="shrink-0 text-[10px] font-black uppercase text-emerald-400 mb-1 px-1 flex justify-between">
+            <span>Người vào</span><span class="text-slate-500">Dự bị</span>
+          </div>
+          <div id="sub-in-list" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-confirm-sub" data-action="confirm-sub" disabled
+        class="shrink-0 w-full py-2.5 rounded-xl bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs shadow transition">
+        Chọn 1 Người ra & 1 Người vào
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. SLOT PICKER MODAL -->
+  <div id="modal-slot-picker" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-black text-white">Chọn cầu thủ vị trí <span id="slot-picker-pos" class="text-emerald-400"></span></h3>
+          <p class="text-[10px] text-slate-400">Chạm cầu thủ để xếp đá chính</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-slot-picker"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+      <div id="slot-picker-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 gap-1.5 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- 4. ROSTER MANAGEMENT MODAL -->
+  <div id="modal-roster" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-black text-white">Quản lý danh sách cầu thủ</h3>
+          <p id="roster-modal-team-label" class="text-[10px] text-emerald-400 font-bold">Đội: U21 PVF</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-roster"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <div class="shrink-0 bg-slate-950 border border-slate-800 rounded-xl p-2 space-y-1.5">
+        <input type="hidden" id="roster-edit-player-id" />
+        <div class="grid grid-cols-4 gap-1.5">
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Số áo</label>
+            <input type="number" id="roster-input-number" placeholder="10" min="1" max="99"
+              class="w-full h-8 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-black text-center text-xs" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Tên cầu thủ</label>
+            <input type="text" id="roster-input-name" placeholder="VD: Thuận"
+              class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-xs" />
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Vị trí</label>
+            <select id="roster-input-pos" class="w-full h-8 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-black text-xs">
+              <option value="GK">GK</option>
+              <option value="DF">DF</option>
+              <option value="MF" selected>MF</option>
+              <option value="FW">FW</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" id="btn-save-roster-player" data-action="save-roster-player"
+            class="flex-1 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px]">
+            + Thêm cầu thủ vào đội
+          </button>
+          <button type="button" id="btn-cancel-roster-edit" data-action="cancel-roster-edit"
+            class="hidden px-2.5 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold text-[11px]">
+            Hủy sửa
+          </button>
+        </div>
+      </div>
+
+      <div id="roster-modal-list" class="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- 5. ADD TOURNAMENT MODAL -->
+  <div id="modal-add-tournament" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-2.5 max-h-[62dvh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-xs font-black text-white">🏆 Tạo giải đấu mới</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-add-tournament"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+      <div class="space-y-2">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-300 mb-0.5">Tên giải đấu</label>
+          <input type="text" id="new-tour-name" placeholder="VD: VCK U21 Quốc gia 2026"
+            class="w-full h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-300 mb-0.5">Năm tổ chức</label>
+          <select id="new-tour-year" class="w-full h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-black text-xs">
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" data-action="create-tournament"
+        class="w-full h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">
+        Tạo & Chọn giải đấu
+      </button>
+    </div>
+  </div>
+
+  <!-- 6. ADD TEAM MODAL -->
+  <div id="modal-add-team" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-2.5 max-h-[62dvh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-xs font-black text-white">Thêm đội bóng mới</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-add-team"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-slate-300 mb-0.5">Tên đội bóng</label>
+        <input type="text" id="new-team-name" placeholder="VD: U17 PVF, ĐTQG..."
+          class="w-full h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs focus:outline-none focus:border-emerald-500" />
+      </div>
+      <button type="button" data-action="create-team"
+        class="w-full h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">
+        Tạo đội bóng
+      </button>
+    </div>
+  </div>
+
+  <!-- 7. MANAGE TEAM MODAL -->
+  <div id="modal-manage-team" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-2.5 max-h-[62dvh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-xs font-black text-white">Quản lý đội bóng</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-manage-team"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-[10px] font-bold text-slate-300">Đổi tên đội hiện tại</label>
+        <div class="flex gap-1.5">
+          <input type="text" id="rename-team-input"
+            class="flex-1 h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs" />
+          <button type="button" data-action="rename-team"
+            class="px-3.5 h-9 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs">Lưu</button>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-800">
+        <button type="button" data-action="delete-team"
+          class="w-full h-9 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 font-extrabold text-[11px]">
+          🗑 Xóa đội bóng này & dữ liệu liên quan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. JSON BACKUP / RESTORE MODAL -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-2.5 max-h-[62dvh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-xs font-black text-white">Sao lưu & Khôi phục dữ liệu (JSON)</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-backup"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        Xuất toàn bộ danh sách đội bóng, cầu thủ, giải đấu và lịch sử trận đấu ra file JSON để lưu trữ an toàn hoặc chuyển sang máy khác.
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="export-backup-json"
+          class="h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">
+          ⬇ Xuất file JSON
+        </button>
+        <label class="h-10 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center cursor-pointer">
+          <span>⬆ Nhập file JSON</span>
+          <input type="file" id="input-restore-json" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. MATCH DETAIL MODAL (Tab 4 History Viewer) -->
+  <div id="modal-match-detail" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div class="min-w-0 pr-2">
+          <h3 id="detail-modal-title" class="text-xs font-black text-white truncate">Chi tiết trận đấu</h3>
+          <p id="detail-modal-subtitle" class="text-[10px] text-slate-400 truncate"></p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-match-detail"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center shrink-0">×</button>
+      </div>
+
+      <div id="detail-modal-body" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5"></div>
+
+      <div class="shrink-0 space-y-1.5 pt-2 border-t border-slate-800">
+        <button type="button" id="detail-edit-btn" data-action="open-edit-match-from-detail"
+          class="w-full h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">
+          ✏️ Chỉnh sửa trận đấu
+        </button>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" id="detail-copy-btn" data-action="detail-copy-zalo"
+            class="h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px]">
+            Copy Zalo
+          </button>
+          <button type="button" id="detail-csv-btn" data-action="detail-export-csv"
+            class="h-8 rounded-lg bg-slate-800 border border-slate-700 text-sky-400 font-extrabold text-[11px]">
+            Xuất CSV
+          </button>
+          <button type="button" id="detail-delete-btn" data-action="detail-delete-match"
+            class="h-8 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-400 font-extrabold text-[11px]">
+            Xóa trận
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. HISTORICAL MATCH EDITOR MODAL -->
+  <div id="modal-edit-match" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[62dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="shrink-0 flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-black text-white">✏️ Chỉnh sửa trận đấu cũ</h3>
+          <p class="text-[10px] text-amber-400 font-bold">Tự động tính lại tỷ số, phút thi đấu & Dashboard</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-edit-match"
+          class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5">
+        <!-- Section 1: Match Info -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase text-emerald-400">1. Thông tin trận đấu</span>
+            <span id="edit-match-live-score" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-black text-white tabular-nums">
+              Tỷ số: 0 - 0
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Đối thủ</label>
+              <input type="text" id="edit-match-opponent" data-edit-field="opponent"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-xs" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Ngày thi đấu</label>
+              <input type="date" id="edit-match-date" data-edit-field="date"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
+            <button type="button" id="edit-type-friendly" data-action="set-edit-type" data-type="friendly"
+              class="h-7 rounded-md text-[11px] font-black transition">Giao hữu</button>
+            <button type="button" id="edit-type-tournament" data-action="set-edit-type" data-type="tournament"
+              class="h-7 rounded-md text-[11px] font-black transition">Giải đấu</button>
+          </div>
+
+          <div id="edit-tour-select-wrap" class="hidden">
+            <label class="block text-[9px] font-bold text-amber-300 mb-0.5">Giải đấu</label>
+            <select id="edit-match-tournament" data-edit-field="tournamentId"
+              class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-amber-500/40 text-white font-bold text-[11px]">
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Thời lượng 1 hiệp</label>
+            <div class="grid grid-cols-4 gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+              <button type="button" id="edit-dur-45" data-action="set-edit-dur" data-dur="45" class="h-7 rounded text-[11px] font-black">45'</button>
+              <button type="button" id="edit-dur-40" data-action="set-edit-dur" data-dur="40" class="h-7 rounded text-[11px] font-black">40'</button>
+              <button type="button" id="edit-dur-35" data-action="set-edit-dur" data-dur="35" class="h-7 rounded text-[11px] font-black">35'</button>
+              <button type="button" id="edit-dur-30" data-action="set-edit-dur" data-dur="30" class="h-7 rounded text-[11px] font-black">30'</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Expandable Starting 11 -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+          <button type="button" data-action="toggle-edit-starters"
+            class="w-full px-2.5 py-2 flex items-center justify-between text-left hover:bg-slate-900/70">
+            <span class="text-[10px] font-extrabold uppercase text-sky-400">2. Đội hình xuất phát (11 đá chính)</span>
+            <span id="edit-starters-toggle-label" class="text-[10px] font-bold text-slate-400">Mở rộng ▼</span>
+          </button>
+          <div id="edit-starters-body" class="hidden p-2.5 pt-1 border-t border-slate-800/80 space-y-1.5"></div>
+        </div>
+
+        <!-- Section 3: Events Editor -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase text-amber-400">3. Diễn biến trận đấu</span>
+            <span id="edit-events-count-badge" class="text-[10px] font-bold text-slate-400">0 sự kiện</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" data-action="add-edit-event" data-evtype="goal"
+              class="h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[10px]">
+              + Bàn thắng
+            </button>
+            <button type="button" data-action="add-edit-event" data-evtype="conceded"
+              class="h-7 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-extrabold text-[10px]">
+              + Bàn thua
+            </button>
+            <button type="button" data-action="add-edit-event" data-evtype="sub"
+              class="h-7 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-extrabold text-[10px]">
+              + Thay người
+            </button>
+          </div>
+
+          <div id="edit-events-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="shrink-0 grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800">
+        <button type="button" data-action="close-modal" data-modal="modal-edit-match"
+          class="h-9 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">Hủy</button>
+        <button type="button" data-action="save-edited-match"
+          class="col-span-2 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">
+          ✓ Lưu thay đổi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. CONFIRMATION MODAL -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-3 px-2.5">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-3 max-h-[62dvh] overflow-y-auto shadow-2xl">
+      <div>
+        <h3 id="confirm-title" class="text-xs font-black text-white">Xác nhận</h3>
+        <p id="confirm-message" class="text-[11px] text-slate-300 mt-1">Bạn có chắc chắn muốn thực hiện?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="close-modal" data-modal="modal-confirm"
+          class="h-9 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">Hủy</button>
+        <button type="button" id="confirm-ok-btn" data-action="confirm-ok"
+          class="h-9 rounded-xl bg-rose-600 text-white font-black text-xs">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VANILLA JAVASCRIPT WITH CENTRALIZED EVENT DELEGATION                    -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'matchlogger_pro_v5_compact';
+
+    const FORMATIONS = {
+      '3-4-3': [
+        { slotId: 0, posGroup: 'GK', row: 3 },
+        { slotId: 1, posGroup: 'DF', row: 2 }, { slotId: 2, posGroup: 'DF', row: 2 }, { slotId: 3, posGroup: 'DF', row: 2 },
+        { slotId: 4, posGroup: 'MF', row: 1 }, { slotId: 5, posGroup: 'MF', row: 1 }, { slotId: 6, posGroup: 'MF', row: 1 }, { slotId: 7, posGroup: 'MF', row: 1 },
+        { slotId: 8, posGroup: 'FW', row: 0 }, { slotId: 9, posGroup: 'FW', row: 0 }, { slotId: 10, posGroup: 'FW', row: 0 }
+      ],
+      '4-2-3-1': [
+        { slotId: 0, posGroup: 'GK', row: 4 },
+        { slotId: 1, posGroup: 'DF', row: 3 }, { slotId: 2, posGroup: 'DF', row: 3 }, { slotId: 3, posGroup: 'DF', row: 3 }, { slotId: 4, posGroup: 'DF', row: 3 },
+        { slotId: 5, posGroup: 'MF', row: 2 }, { slotId: 6, posGroup: 'MF', row: 2 },
+        { slotId: 7, posGroup: 'MF', row: 1 }, { slotId: 8, posGroup: 'MF', row: 1 }, { slotId: 9, posGroup: 'MF', row: 1 },
+        { slotId: 10, posGroup: 'FW', row: 0 }
+      ],
+      '4-3-3': [
+        { slotId: 0, posGroup: 'GK', row: 3 },
+        { slotId: 1, posGroup: 'DF', row: 2 }, { slotId: 2, posGroup: 'DF', row: 2 }, { slotId: 3, posGroup: 'DF', row: 2 }, { slotId: 4, posGroup: 'DF', row: 2 },
+        { slotId: 5, posGroup: 'MF', row: 1 }, { slotId: 6, posGroup: 'MF', row: 1 }, { slotId: 7, posGroup: 'MF', row: 1 },
+        { slotId: 8, posGroup: 'FW', row: 0 }, { slotId: 9, posGroup: 'FW', row: 0 }, { slotId: 10, posGroup: 'FW', row: 0 }
+      ]
+    };
+
+    const POS_WEIGHT = { GK: 1, DF: 2, MF: 3, FW: 4 };
+
+    // =========================================================================
+    // REGULATION MINUTES CALCULATION ENGINE (NO STOPPAGE TIME)
+    // =========================================================================
+    function computeMatchReport(matchData, teamPlayers) {
+      const halfDur = Number(matchData.halfDuration) || 45;
+      const maxMin = halfDur * 2;
+      const startersArr = Array.isArray(matchData.starters) ? matchData.starters : [];
+
+      const starterSlotByPlayer = new Map();
+      startersArr.forEach(s => {
+        if (s && s.playerId) starterSlotByPlayer.set(s.playerId, s);
+      });
+
+      const sortedEvents = (matchData.events || [])
+        .map((ev, idx) => ({ ...ev, _origIdx: idx }))
+        .sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0) || a._origIdx - b._origIdx);
+
+      const playerRecords = teamPlayers.map(player => {
+        const starterSlot = starterSlotByPlayer.get(player.id);
+        const isStarter = Boolean(starterSlot);
+        let role = isStarter ? 'starter' : 'unused';
+        let posGroup = isStarter ? (starterSlot.posGroup || player.pos) : player.pos;
+        let inMinute = isStarter ? 0 : null;
+        let outMinute = null;
+        let goals = 0;
+        let assists = 0;
+
+        const stints = isStarter ? [{ startEff: 0, endEff: null, rawIn: 0 }] : [];
+
+        sortedEvents.forEach(ev => {
+          const rawMin = Number(ev.minute) || 0;
+          // If event occurred during H1 stoppage time (ev.half === 1), clamp to halfDur so H2 minutes remain full
+          const cap = ev.half === 1 ? halfDur : maxMin;
+          const effMin = Math.min(Math.max(0, rawMin), cap);
+
+          if (ev.type === 'goal') {
+            if (ev.scorerId === player.id) goals += 1;
+            if (ev.assistId === player.id) assists += 1;
+          } else if (ev.type === 'sub') {
+            if (ev.outId === player.id) {
+              const openStint = [...stints].reverse().find(st => st.endEff === null);
+              if (openStint) {
+                openStint.endEff = effMin;
+                outMinute = rawMin;
+              }
+            }
+            if (ev.inId === player.id) {
+              const alreadyOpen = stints.some(st => st.endEff === null);
+              if (!alreadyOpen) {
+                stints.push({ startEff: effMin, endEff: null, rawIn: rawMin });
+                if (!isStarter && role === 'unused') {
+                  role = 'sub';
+                  inMinute = rawMin;
+                }
+              }
+            }
+          }
+        });
+
+        let minutes = 0;
+        stints.forEach(st => {
+          const endVal = st.endEff !== null ? st.endEff : maxMin;
+          let dur = Math.max(0, endVal - st.startEff);
+          if (!isStarter && st.rawIn >= maxMin && dur === 0) {
+            dur = 1;
+          }
+          minutes += dur;
+        });
+
+        return {
+          playerId: player.id,
+          number: player.number,
+          name: player.name,
+          posGroup,
+          slotId: starterSlot ? starterSlot.slotId : 999,
+          role,
+          inMinute,
+          outMinute,
+          minutes,
+          goals,
+          assists
+        };
+      });
+
+      const starters = playerRecords
+        .filter(r => r.role === 'starter')
+        .sort((a, b) => (POS_WEIGHT[a.posGroup] || 5) - (POS_WEIGHT[b.posGroup] || 5) || a.slotId - b.slotId || a.number - b.number);
+
+      const subs = playerRecords
+        .filter(r => r.role === 'sub')
+        .sort((a, b) => (a.inMinute ?? 999) - (b.inMinute ?? 999) || a.number - b.number);
+
+      const unused = playerRecords
+        .filter(r => r.role === 'unused')
+        .sort((a, b) => (POS_WEIGHT[a.posGroup] || 5) - (POS_WEIGHT[b.posGroup] || 5) || a.number - b.number);
+
+      return {
+        maxMin,
+        starters,
+        subs,
+        unused,
+        activePlayers: [...starters, ...subs],
+        allPlayers: [...starters, ...subs, ...unused]
+      };
+    }
+
+    // =========================================================================
+    // PRELOADED REALISTIC VIETNAMESE YOUTH FOOTBALL SAMPLE DATA
+    // =========================================================================
+    function buildSeedState() {
+      const u21Players = [
+        { id: 'u21_p1', number: 1, name: 'Thuận', pos: 'GK' },
+        { id: 'u21_p2', number: 2, name: 'Bách', pos: 'DF' },
+        { id: 'u21_p3', number: 5, name: 'Cường', pos: 'DF' },
+        { id: 'u21_p4', number: 3, name: 'Gái', pos: 'DF' },
+        { id: 'u21_p5', number: 6, name: 'Nhật', pos: 'MF' },
+        { id: 'u21_p6', number: 8, name: 'Khanh', pos: 'MF' },
+        { id: 'u21_p7', number: 10, name: 'Kỳ', pos: 'MF' },
+        { id: 'u21_p8', number: 7, name: 'Hùng', pos: 'FW' },
+        { id: 'u21_p9', number: 9, name: 'Thái', pos: 'FW' },
+        { id: 'u21_p10', number: 11, name: 'Khánh', pos: 'FW' },
+        { id: 'u21_p11', number: 20, name: 'Bi', pos: 'GK' },
+        { id: 'u21_p12', number: 14, name: 'Huy', pos: 'MF' },
+        { id: 'u21_p13', number: 4, name: 'Minh Quang', pos: 'DF' },
+        { id: 'u21_p14', number: 15, name: 'Đức Anh', pos: 'DF' },
+        { id: 'u21_p15', number: 17, name: 'Văn Trường', pos: 'MF' }
+      ];
+
+      const u19Players = [
+        { id: 'u19_p1', number: 1, name: 'Phạm Đình Hải', pos: 'GK' },
+        { id: 'u19_p2', number: 2, name: 'Nguyễn Bảo Long', pos: 'DF' },
+        { id: 'u19_p3', number: 3, name: 'Lê Khả Đức', pos: 'DF' },
+        { id: 'u19_p4', number: 4, name: 'Đặng Thanh Bình', pos: 'DF' },
+        { id: 'u19_p5', number: 5, name: 'Trương Nhạc Minh', pos: 'DF' },
+        { id: 'u19_p6', number: 6, name: 'Nguyễn Ngọc Chiến', pos: 'MF' },
+        { id: 'u19_p7', number: 8, name: 'Nguyễn Công Phương', pos: 'MF' },
+        { id: 'u19_p8', number: 10, name: 'Thái Bá Đạt', pos: 'MF' },
+        { id: 'u19_p9', number: 7, name: 'Lê Đình Long Vũ', pos: 'FW' },
+        { id: 'u19_p10', number: 9, name: 'Nguyễn Đăng Dương', pos: 'FW' },
+        { id: 'u19_p11', number: 11, name: 'Hoàng Minh Tiến', pos: 'FW' },
+        { id: 'u19_p12', number: 14, name: 'Vi Đình Thượng', pos: 'MF' },
+        { id: 'u19_p13', number: 20, name: 'Cao Văn Bình', pos: 'GK' }
+      ];
+
+      const u16Players = [
+        { id: 'u16_p1', number: 1, name: 'Hoa Xuân Tín', pos: 'GK' },
+        { id: 'u16_p2', number: 2, name: 'Lê Quang Trường', pos: 'DF' },
+        { id: 'u16_p3', number: 3, name: 'Nguyễn Hồng Quang', pos: 'DF' },
+        { id: 'u16_p4', number: 4, name: 'Lê Huy Việt Anh', pos: 'DF' },
+        { id: 'u16_p5', number: 5, name: 'Trần Đông Thức', pos: 'DF' },
+        { id: 'u16_p6', number: 6, name: 'Nguyễn Thái Hòa', pos: 'MF' },
+        { id: 'u16_p7', number: 8, name: 'Đậu Hồng Phong', pos: 'MF' },
+        { id: 'u16_p8', number: 10, name: 'Nguyễn Việt Long', pos: 'MF' },
+        { id: 'u16_p9', number: 7, name: 'Nguyễn Văn Bách', pos: 'FW' },
+        { id: 'u16_p10', number: 9, name: 'Trần Gia Bảo', pos: 'FW' },
+        { id: 'u16_p11', number: 11, name: 'Nguyễn Thiên Phú', pos: 'FW' },
+        { id: 'u16_p12', number: 14, name: 'Trần Duy Đăng', pos: 'MF' },
+        { id: 'u16_p13', number: 22, name: 'Nguyễn Văn Thăng Long', pos: 'GK' }
+      ];
+
+      const u23Players = [
+        { id: 'u23_p1', number: 1, name: 'Quan Văn Chuẩn', pos: 'GK' },
+        { id: 'u23_p2', number: 2, name: 'Lương Duy Cương', pos: 'DF' },
+        { id: 'u23_p3', number: 3, name: 'Trần Quang Thịnh', pos: 'DF' },
+        { id: 'u23_p4', number: 4, name: 'Lê Nguyên Hoàng', pos: 'DF' },
+        { id: 'u23_p5', number: 5, name: 'Hồ Văn Cường', pos: 'DF' },
+        { id: 'u23_p6', number: 6, name: 'Nguyễn Đức Phú', pos: 'MF' },
+        { id: 'u23_p7', number: 8, name: 'Võ Hoàng Minh Khoa', pos: 'MF' },
+        { id: 'u23_p8', number: 10, name: 'Khuất Văn Khang', pos: 'MF' },
+        { id: 'u23_p9', number: 7, name: 'Nguyễn Quốc Việt', pos: 'FW' },
+        { id: 'u23_p10', number: 9, name: 'Bùi Vĩ Hào', pos: 'FW' },
+        { id: 'u23_p11', number: 11, name: 'Nguyễn Đình Bắc', pos: 'FW' },
+        { id: 'u23_p12', number: 15, name: 'Nguyễn Thanh Nhàn', pos: 'FW' },
+        { id: 'u23_p13', number: 21, name: 'Nguyễn Văn Việt', pos: 'GK' }
+      ];
+
+      const teams = [
+        { id: 'team_u21_pvf', name: 'U21 PVF', players: u21Players },
+        { id: 'team_u19', name: 'U19', players: u19Players },
+        { id: 'team_u16_vn', name: 'U16 Vietnam', players: u16Players },
+        { id: 'team_u23_vn', name: 'U23 Vietnam', players: u23Players }
+      ];
+
+      const tournaments = [
+        { id: 'tour_u21_qg_2026', teamId: 'team_u21_pvf', name: 'VCK U21 Quốc gia 2026', year: 2026 },
+        { id: 'tour_he_2026', teamId: 'team_u21_pvf', name: 'Giải Tập huấn Mùa Hè 2026', year: 2026 }
+      ];
+
+      const defaultU21Starters = [
+        { slotId: 0, posGroup: 'GK', playerId: 'u21_p1' },  // Thuận
+        { slotId: 1, posGroup: 'DF', playerId: 'u21_p2' },  // Bách
+        { slotId: 2, posGroup: 'DF', playerId: 'u21_p3' },  // Cường
+        { slotId: 3, posGroup: 'DF', playerId: 'u21_p4' },  // Gái
+        { slotId: 4, posGroup: 'MF', playerId: 'u21_p5' },  // Nhật
+        { slotId: 5, posGroup: 'MF', playerId: 'u21_p6' },  // Khanh
+        { slotId: 6, posGroup: 'MF', playerId: 'u21_p7' },  // Kỳ
+        { slotId: 7, posGroup: 'MF', playerId: 'u21_p15' }, // Văn Trường
+        { slotId: 8, posGroup: 'FW', playerId: 'u21_p8' },  // Hùng
+        { slotId: 9, posGroup: 'FW', playerId: 'u21_p9' },  // Thái
+        { slotId: 10, posGroup: 'FW', playerId: 'u21_p10' } // Khánh
+      ];
+
+      const rawMatches = [
+        {
+          id: 'match_2026_11_10_viettel',
+          teamId: 'team_u21_pvf',
+          date: '2026-11-10',
+          opponent: 'U19 Viettel',
+          matchType: 'tournament',
+          tournamentId: 'tour_u21_qg_2026',
+          halfDuration: 45,
+          formation: '3-4-3',
+          starters: JSON.parse(JSON.stringify(defaultU21Starters)),
+          events: [
+            { id: 'ev_1', type: 'goal', minute: 30, scorerId: 'u21_p9', assistId: 'u21_p7' },
+            { id: 'ev_2', type: 'conceded', minute: 50 },
+            { id: 'ev_3', type: 'sub', minute: 65, outId: 'u21_p8', inId: 'u21_p12' },
+            { id: 'ev_4', type: 'goal', minute: 79, scorerId: 'u21_p10', assistId: 'u21_p12' }
+          ]
+        },
+        {
+          id: 'match_2026_11_14_slna',
+          teamId: 'team_u21_pvf',
+          date: '2026-11-14',
+          opponent: 'U21 SLNA',
+          matchType: 'tournament',
+          tournamentId: 'tour_u21_qg_2026',
+          halfDuration: 45,
+          formation: '3-4-3',
+          starters: JSON.parse(JSON.stringify(defaultU21Starters)),
+          events: [
+            { id: 'ev_21', type: 'goal', minute: 22, scorerId: 'u21_p10', assistId: 'u21_p5' },
+            { id: 'ev_22', type: 'sub', minute: 60, outId: 'u21_p3', inId: 'u21_p13' },
+            { id: 'ev_23', type: 'sub', minute: 72, outId: 'u21_p6', inId: 'u21_p12' },
+            { id: 'ev_24', type: 'goal', minute: 85, scorerId: 'u21_p12', assistId: 'u21_p9' }
+          ]
+        },
+        {
+          id: 'match_2026_10_18_hanoi',
+          teamId: 'team_u21_pvf',
+          date: '2026-10-18',
+          opponent: 'U21 Hà Nội',
+          matchType: 'friendly',
+          tournamentId: null,
+          halfDuration: 45,
+          formation: '3-4-3',
+          starters: JSON.parse(JSON.stringify(defaultU21Starters)),
+          events: [
+            { id: 'ev_31', type: 'goal', minute: 18, scorerId: 'u21_p9', assistId: 'u21_p8' },
+            { id: 'ev_32', type: 'conceded', minute: 41 },
+            { id: 'ev_33', type: 'sub', minute: 58, outId: 'u21_p2', inId: 'u21_p14' },
+            { id: 'ev_34', type: 'sub', minute: 68, outId: 'u21_p7', inId: 'u21_p12' },
+            { id: 'ev_35', type: 'goal', minute: 81, scorerId: 'u21_p15', assistId: 'u21_p10' }
+          ]
+        }
+      ];
+
+      const matches = rawMatches.map(m => {
+        const rep = computeMatchReport(m, u21Players);
+        return {
+          ...m,
+          scoreFor: m.events.filter(e => e.type === 'goal').length,
+          scoreAgainst: m.events.filter(e => e.type === 'conceded').length,
+          playerStats: rep.allPlayers
+        };
+      });
+
+      return {
+        activeTeamId: 'team_u21_pvf',
+        activeTab: 'lineup',
+        teams,
+        tournaments,
+        matches,
+        activeMatch: {
+          teamId: 'team_u21_pvf',
+          opponent: 'U19 Viettel',
+          date: '2026-11-19',
+          matchType: 'friendly',
+          tournamentId: 'tour_u21_qg_2026',
+          halfDuration: 45,
+          formation: '3-4-3',
+          starters: JSON.parse(JSON.stringify(defaultU21Starters)),
+          currentHalf: 1,
+          elapsedSeconds: 0,
+          savedH1Seconds: 0,
+          isRunning: false,
+          onPitchIds: defaultU21Starters.map(s => s.playerId),
+          events: []
+        }
+      };
+    }
+
+    let state = buildSeedState();
+    let timerHandle = null;
+    let editingSlotIndex = null;
+    let tempScorerId = null;
+    let tempSubOutId = null;
+    let tempSubInId = null;
+    let addTourContext = 'lineup';
+    let historyFilter = 'all';
+    let timelineNewestFirst = true;
+    let dashboardMode = 'friendly';
+    let dashboardQuarter = 4;
+    let dashboardSort = { key: 'totalMins', asc: false };
+    let pendingConfirmAction = null;
+
+    // Historical Match Detail & Editor state
+    let activeDetailMatchId = null;
+    let editingMatchDraft = null;
+
+    // --- PERSISTENCE ---
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Lỗi lưu localStorage:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.teams) && parsed.teams.length > 0 && parsed.activeMatch) {
+            // Migrate legacy half property if needed
+            if (typeof parsed.activeMatch.currentHalf !== 'number') {
+              parsed.activeMatch.currentHalf = parsed.activeMatch.half === 'H2' ? 2 : 1;
+            }
+            if (typeof parsed.activeMatch.savedH1Seconds !== 'number') {
+              parsed.activeMatch.savedH1Seconds = 0;
+            }
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Lỗi đọc localStorage:', e);
+      }
+    }
+
+    // --- HELPERS ---
+    function getActiveTeam() {
+      let t = state.teams.find(team => team.id === state.activeTeamId);
+      if (!t && state.teams.length > 0) {
+        t = state.teams[0];
+        state.activeTeamId = t.id;
+      }
+      return t;
+    }
+
+    function getPlayer(playerId, team = getActiveTeam()) {
+      return team ? (team.players.find(p => p.id === playerId) || null) : null;
+    }
+
+    function getTournament(tourId) {
+      return state.tournaments.find(t => t.id === tourId) || null;
+    }
+
+    function getQuarterFromDate(dateStr) {
+      if (!dateStr) return 1;
+      const month = parseInt(dateStr.split('-')[1], 10) || 1;
+      return Math.ceil(month / 3);
+    }
+
+    function getYearFromDate(dateStr) {
+      if (!dateStr) return '2026';
+      return dateStr.split('-')[0] || '2026';
+    }
+
+    function getCurrentClockMinute() {
+      return Math.floor((state.activeMatch.elapsedSeconds || 0) / 60) + 1;
+    }
+
+    function formatMMSS(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-500 text-slate-950 border-emerald-300',
+        danger: 'bg-rose-600 text-white border-rose-400',
+        warning: 'bg-amber-400 text-slate-950 border-amber-200',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      el.className = `${styles[type] || styles.info} px-3 py-2 rounded-xl font-extrabold text-[11px] shadow-2xl border transition-all duration-300`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 280);
+      }, 2200);
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+      if (id === 'modal-match-detail') activeDetailMatchId = null;
+      if (id === 'modal-edit-match') editingMatchDraft = null;
+      if (id === 'modal-confirm') pendingConfirmAction = null;
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmAction = onOk;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    // --- INIT & HEADER ---
+    function initApp() {
+      loadState();
+      if (state.activeMatch.teamId !== state.activeTeamId) {
+        resetActiveMatchForTeam(getActiveTeam());
+      }
+      renderTeamHeader();
+      switchTab(state.activeTab || 'lineup');
+      if (state.activeMatch.isRunning) {
+        startTimerInterval();
+      }
+      updateLiveNavDot();
+    }
+
+    function renderTeamHeader() {
+      const sel = document.getElementById('team-switcher-select');
+      sel.innerHTML = '';
+      state.teams.forEach(t => {
+        const countMatches = state.matches.filter(m => m.teamId === t.id).length;
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${t.name} (${t.players.length} CT • ${countMatches} trận)`;
+        if (t.id === state.activeTeamId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function resetActiveMatchForTeam(team) {
+      pauseLiveTimer();
+      const sortedPlayers = [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+      const slotDefs = FORMATIONS['3-4-3'];
+      const starters = slotDefs.map((def, idx) => ({
+        slotId: idx,
+        posGroup: def.posGroup,
+        playerId: sortedPlayers[idx] ? sortedPlayers[idx].id : null
+      }));
+
+      const teamTours = state.tournaments.filter(t => t.teamId === team.id);
+      state.activeMatch = {
+        teamId: team.id,
+        opponent: '',
+        date: new Date().toISOString().split('T')[0],
+        matchType: 'friendly',
+        tournamentId: teamTours.length > 0 ? teamTours[0].id : null,
+        halfDuration: 45,
+        formation: '3-4-3',
+        starters,
+        currentHalf: 1,
+        elapsedSeconds: 0,
+        savedH1Seconds: 0,
+        isRunning: false,
+        onPitchIds: starters.map(s => s.playerId).filter(Boolean),
+        events: []
+      };
+    }
+
+    function switchActiveTeam(newTeamId) {
+      state.activeTeamId = newTeamId;
+      const team = getActiveTeam();
+      resetActiveMatchForTeam(team);
+      saveState();
+      renderTeamHeader();
+      switchTab(state.activeTab);
+      showToast(`Đã chuyển sang đội ${team.name}`, 'info');
+    }
+
+    function createNewTeam() {
+      const name = document.getElementById('new-team-name').value.trim();
+      if (!name) {
+        showToast('Vui lòng nhập tên đội bóng!', 'warning');
+        return;
+      }
+      const newId = 'team_' + Date.now();
+      state.teams.push({ id: newId, name, players: [] });
+      state.activeTeamId = newId;
+      resetActiveMatchForTeam(getActiveTeam());
+      saveState();
+      closeModal('modal-add-team');
+      renderTeamHeader();
+      switchTab('lineup');
+      showToast(`Đã tạo đội: ${name}`, 'success');
+    }
+
+    function renameActiveTeam() {
+      const newName = document.getElementById('rename-team-input').value.trim();
+      if (!newName) return;
+      const team = getActiveTeam();
+      team.name = newName;
+      saveState();
+      closeModal('modal-manage-team');
+      renderTeamHeader();
+      switchTab(state.activeTab);
+      showToast('Đã đổi tên đội bóng!', 'success');
+    }
+
+    function deleteActiveTeam() {
+      if (state.teams.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 đội bóng!', 'warning');
+        return;
+      }
+      const team = getActiveTeam();
+      closeModal('modal-manage-team');
+      openConfirm(
+        `Xóa đội "${team.name}"?`,
+        'Toàn bộ cầu thủ, giải đấu và lịch sử trận đấu của đội này sẽ bị xóa.',
+        () => {
+          state.teams = state.teams.filter(t => t.id !== team.id);
+          state.tournaments = state.tournaments.filter(tr => tr.teamId !== team.id);
+          state.matches = state.matches.filter(m => m.teamId !== team.id);
+          state.activeTeamId = state.teams[0].id;
+          resetActiveMatchForTeam(getActiveTeam());
+          saveState();
+          renderTeamHeader();
+          switchTab(state.activeTab);
+          showToast(`Đã xóa đội ${team.name}`, 'info');
+        }
+      );
+    }
+
+    // --- JSON BACKUP & RESTORE ---
+    function exportBackupJSON() {
+      const fileName = `MatchLoggerPro_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      downloadBlob(JSON.stringify(state, null, 2), fileName, 'application/json');
+      closeModal('modal-backup');
+      showToast('Đã xuất file sao lưu JSON!', 'success');
+    }
+
+    function handleRestoreJSONFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.teams) || parsed.teams.length === 0) {
+            throw new Error('Invalid JSON');
+          }
+          pauseLiveTimer();
+          state = parsed;
+          saveState();
+          closeModal('modal-backup');
+          renderTeamHeader();
+          switchTab(state.activeTab || 'lineup');
+          showToast('Đã khôi phục dữ liệu JSON thành công!', 'success');
+        } catch (err) {
+          showToast('File JSON không hợp lệ!', 'danger');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- 5-TAB NAVIGATION ---
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+
+      ['lineup', 'live', 'report', 'history', 'dashboard'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          navBtn.classList.add('bg-emerald-500/15', 'text-emerald-400');
+          navBtn.classList.remove('text-slate-400');
+        } else {
+          panel.classList.add('hidden');
+          navBtn.classList.remove('bg-emerald-500/15', 'text-emerald-400');
+          navBtn.classList.add('text-slate-400');
+        }
+      });
+
+      if (tab === 'lineup') renderLineupTab();
+      else if (tab === 'live') {
+        syncStartingSlotsToPitchIfNoSubs();
+        renderLiveTab();
+      } else if (tab === 'report') renderReportTab();
+      else if (tab === 'history') renderHistoryTab();
+      else if (tab === 'dashboard') renderDashboardTab();
+    }
+
+    function updateLiveNavDot() {
+      const running = Boolean(state.activeMatch && state.activeMatch.isRunning);
+      const pingDot = document.getElementById('nav-live-dot');
+      const solidDot = document.getElementById('nav-live-dot-solid');
+      if (running) {
+        pingDot.classList.remove('hidden');
+        solidDot.classList.remove('hidden');
+      } else {
+        pingDot.classList.add('hidden');
+        solidDot.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: ĐỘI HÌNH (LINEUP SETUP)
+    // =========================================================================
+    function renderLineupTab() {
+      const am = state.activeMatch;
+      document.getElementById('input-opponent').value = am.opponent || '';
+      document.getElementById('input-match-date').value = am.date || new Date().toISOString().split('T')[0];
+      document.getElementById('select-formation').value = am.formation || '3-4-3';
+
+      renderMatchTypeUI();
+      renderDurationButtons();
+      renderPitchSlots();
+      renderBenchPreviewList();
+    }
+
+    function renderMatchTypeUI() {
+      const am = state.activeMatch;
+      const btnFriendly = document.getElementById('btn-type-friendly');
+      const btnTour = document.getElementById('btn-type-tournament');
+      const tourBox = document.getElementById('tournament-selector-box');
+
+      if (am.matchType === 'tournament') {
+        btnTour.className = 'h-7 rounded-md text-[11px] font-black transition flex items-center justify-center bg-amber-400 text-slate-950 shadow';
+        btnFriendly.className = 'h-7 rounded-md text-[11px] font-extrabold transition flex items-center justify-center text-slate-400 hover:text-white';
+        tourBox.classList.remove('hidden');
+        populateLineupTournamentDropdown();
+      } else {
+        btnFriendly.className = 'h-7 rounded-md text-[11px] font-black transition flex items-center justify-center bg-emerald-500 text-slate-950 shadow';
+        btnTour.className = 'h-7 rounded-md text-[11px] font-extrabold transition flex items-center justify-center text-slate-400 hover:text-white';
+        tourBox.classList.add('hidden');
+      }
+    }
+
+    function populateLineupTournamentDropdown() {
+      const team = getActiveTeam();
+      const sel = document.getElementById('select-match-tournament');
+      const teamTours = state.tournaments.filter(t => t.teamId === team.id);
+      sel.innerHTML = '';
+
+      if (teamTours.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '-- Chưa có giải đấu (Bấm + Tạo giải) --';
+        sel.appendChild(opt);
+        state.activeMatch.tournamentId = null;
+      } else {
+        teamTours.forEach(tr => {
+          const opt = document.createElement('option');
+          opt.value = tr.id;
+          opt.textContent = `${tr.name} (${tr.year})`;
+          if (tr.id === state.activeMatch.tournamentId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (!teamTours.some(tr => tr.id === state.activeMatch.tournamentId)) {
+          state.activeMatch.tournamentId = teamTours[0].id;
+        }
+      }
+    }
+
+    function openAddTournamentModal(context = 'lineup') {
+      addTourContext = context;
+      document.getElementById('new-tour-name').value = '';
+      const defaultYear = context === 'dashboard'
+        ? document.getElementById('dash-tour-year').value
+        : getYearFromDate(state.activeMatch.date);
+      document.getElementById('new-tour-year').value = defaultYear || '2026';
+      document.getElementById('modal-add-tournament').classList.remove('hidden');
+      setTimeout(() => document.getElementById('new-tour-name').focus(), 60);
+    }
+
+    function createNewTournament() {
+      const name = document.getElementById('new-tour-name').value.trim();
+      const year = parseInt(document.getElementById('new-tour-year').value, 10) || 2026;
+      if (!name) {
+        showToast('Vui lòng nhập tên giải đấu!', 'warning');
+        return;
+      }
+      const team = getActiveTeam();
+      const newTour = {
+        id: 'tour_' + Date.now(),
+        teamId: team.id,
+        name,
+        year
+      };
+      state.tournaments.push(newTour);
+
+      if (addTourContext === 'lineup') {
+        state.activeMatch.matchType = 'tournament';
+        state.activeMatch.tournamentId = newTour.id;
+        saveState();
+        closeModal('modal-add-tournament');
+        renderMatchTypeUI();
+      } else {
+        saveState();
+        closeModal('modal-add-tournament');
+        document.getElementById('dash-tour-year').value = String(year);
+        populateDashboardTournaments(newTour.id);
+        renderDashboardTab();
+      }
+      showToast(`Đã tạo giải đấu: ${name}`, 'success');
+    }
+
+    function handleDeleteTournament(context = 'lineup') {
+      const tourId = context === 'dashboard'
+        ? document.getElementById('dash-tour-select').value
+        : document.getElementById('select-match-tournament').value;
+
+      if (!tourId) {
+        showToast('Chưa có giải đấu nào để xóa!', 'warning');
+        return;
+      }
+      const tr = getTournament(tourId);
+      if (!tr) return;
+
+      openConfirm(
+        `Xóa giải "${tr.name}"?`,
+        'Các trận đấu thuộc giải này sẽ được chuyển thành Giao hữu để bảo toàn dữ liệu.',
+        () => {
+          state.tournaments = state.tournaments.filter(t => t.id !== tourId);
+          state.matches.forEach(m => {
+            if (m.tournamentId === tourId) {
+              m.matchType = 'friendly';
+              m.tournamentId = null;
+            }
+          });
+          if (state.activeMatch.tournamentId === tourId) {
+            state.activeMatch.tournamentId = null;
+          }
+          saveState();
+          if (context === 'dashboard') {
+            populateDashboardTournaments();
+            renderDashboardTab();
+          } else {
+            populateLineupTournamentDropdown();
+          }
+          showToast(`Đã xóa giải "${tr.name}" (chuyển các trận sang Giao hữu)`, 'info');
+        }
+      );
+    }
+
+    function renderDurationButtons() {
+      const dur = Number(state.activeMatch.halfDuration) || 45;
+      [45, 40, 35, 30].forEach(val => {
+        const btn = document.getElementById(`btn-dur-${val}`);
+        if (!btn) return;
+        btn.className = (dur === val)
+          ? 'h-7 rounded-md text-xs font-black transition flex items-center justify-center bg-emerald-500 text-slate-950 shadow'
+          : 'h-7 rounded-md text-xs font-extrabold transition flex items-center justify-center text-slate-400 hover:text-white';
+      });
+    }
+
+    function changeFormation(fmt) {
+      const am = state.activeMatch;
+      am.formation = fmt;
+      const defs = FORMATIONS[fmt] || FORMATIONS['3-4-3'];
+      am.starters = defs.map((d, idx) => ({
+        slotId: idx,
+        posGroup: d.posGroup,
+        playerId: am.starters[idx] ? am.starters[idx].playerId : null
+      }));
+      saveState();
+      renderPitchSlots();
+    }
+
+    function syncStartingSlotsToPitchIfNoSubs() {
+      const hasSubs = state.activeMatch.events.some(e => e.type === 'sub');
+      if (!hasSubs) {
+        state.activeMatch.onPitchIds = state.activeMatch.starters.map(s => s.playerId).filter(Boolean);
+      }
+    }
+
+    function renderPitchSlots() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const container = document.getElementById('pitch-slots-container');
+      container.innerHTML = '';
+
+      const slotDefs = FORMATIONS[am.formation] || FORMATIONS['3-4-3'];
+      const maxRow = Math.max(...slotDefs.map(s => s.row));
+
+      for (let r = 0; r <= maxRow; r++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex items-center justify-around gap-1';
+
+        slotDefs.forEach((def, idx) => {
+          if (def.row !== r) return;
+          const slotObj = am.starters[idx];
+          const playerId = slotObj ? slotObj.playerId : null;
+          const player = playerId ? getPlayer(playerId, team) : null;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.action = 'open-slot-picker';
+          btn.dataset.slot = String(idx);
+          btn.dataset.pos = def.posGroup;
+          btn.className = `flex-1 max-w-[88px] py-1.5 px-1 rounded-lg border transition active:scale-95 flex flex-col items-center justify-center shadow ${
+            player
+              ? 'bg-slate-950/90 border-emerald-400/80 text-white'
+              : 'bg-slate-900/65 border-dashed border-white/30 text-emerald-200 hover:bg-slate-900/85'
+          }`;
+
+          if (player) {
+            btn.innerHTML = `
+              <span class="text-[8px] font-black uppercase text-emerald-400 leading-none">${def.posGroup}</span>
+              <div class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] flex items-center justify-center my-0.5">
+                ${player.number}
+              </div>
+              <span class="text-[10px] font-extrabold truncate w-full text-center leading-tight">${player.name}</span>
+            `;
+          } else {
+            btn.innerHTML = `
+              <span class="text-[8px] font-black uppercase text-emerald-300 leading-none">${def.posGroup}</span>
+              <div class="w-5 h-5 rounded-full bg-white/10 text-white font-bold text-[10px] flex items-center justify-center my-0.5">+</div>
+              <span class="text-[9px] font-semibold text-slate-300 leading-tight">Trống</span>
+            `;
+          }
+          rowDiv.appendChild(btn);
+        });
+
+        container.appendChild(rowDiv);
+      }
+
+      const starterIds = am.starters.map(s => s.playerId).filter(Boolean);
+      document.getElementById('starting-count').textContent = starterIds.length;
+      document.getElementById('roster-count').textContent = team.players.length;
+      document.getElementById('bench-count').textContent = Math.max(0, team.players.length - starterIds.length);
+    }
+
+    function openSlotPicker(slotIdx, posLabel) {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      editingSlotIndex = slotIdx;
+      document.getElementById('slot-picker-pos').textContent = posLabel;
+
+      const grid = document.getElementById('slot-picker-grid');
+      grid.innerHTML = '';
+
+      if (am.starters[slotIdx] && am.starters[slotIdx].playerId) {
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.dataset.action = 'clear-slot';
+        clearBtn.className = 'col-span-2 p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-extrabold text-[11px] text-center';
+        clearBtn.textContent = 'Bỏ chọn vị trí này (Đưa về Dự bị)';
+        grid.appendChild(clearBtn);
+      }
+
+      const sortedPlayers = [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+      sortedPlayers.forEach(p => {
+        const existingIdx = am.starters.findIndex(s => s.playerId === p.id);
+        const isStarter = existingIdx !== -1;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.action = 'pick-slot-player';
+        btn.dataset.playerId = p.id;
+        btn.className = `p-2 rounded-lg border text-left flex items-center gap-1.5 transition active:scale-95 ${
+          isStarter
+            ? 'bg-slate-800/60 border-emerald-500/40 text-slate-300'
+            : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
+        }`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-md ${isStarter ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-amber-400'} font-black text-[10px] flex items-center justify-center shrink-0">
+            ${p.number}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-extrabold truncate">${p.name}</div>
+            <div class="text-[9px] text-slate-400 font-bold">${p.pos} ${isStarter ? '• Chính' : ''}</div>
+          </div>
+        `;
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('modal-slot-picker').classList.remove('hidden');
+    }
+
+    function autoFillStartingXI() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const sorted = [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+      const defs = FORMATIONS[am.formation] || FORMATIONS['3-4-3'];
+      am.starters = defs.map((d, idx) => ({
+        slotId: idx,
+        posGroup: d.posGroup,
+        playerId: sorted[idx] ? sorted[idx].id : null
+      }));
+      syncStartingSlotsToPitchIfNoSubs();
+      saveState();
+      renderLineupTab();
+      showToast('Đã tự xếp 11 cầu thủ đá chính!', 'success');
+    }
+
+    function clearStartingXI() {
+      const am = state.activeMatch;
+      am.starters.forEach(s => { s.playerId = null; });
+      syncStartingSlotsToPitchIfNoSubs();
+      saveState();
+      renderLineupTab();
+    }
+
+    function renderBenchPreviewList() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const box = document.getElementById('bench-list-container');
+      box.innerHTML = '';
+
+      const starterIds = new Set(am.starters.map(s => s.playerId).filter(Boolean));
+      const benchPlayers = team.players.filter(p => !starterIds.has(p.id));
+      if (benchPlayers.length === 0) {
+        box.innerHTML = '<div class="col-span-3 text-center py-2.5 text-[10px] text-slate-500 border border-dashed border-slate-700 rounded-lg">Không có cầu thủ dự bị</div>';
+        return;
+      }
+
+      benchPlayers.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'bg-slate-900/90 border border-slate-700/80 px-1.5 py-1 rounded-lg flex items-center gap-1.5 min-w-0';
+        item.innerHTML = `
+          <span class="w-5 h-5 rounded bg-slate-800 text-amber-400 font-black text-[9px] flex items-center justify-center shrink-0">${p.number}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-extrabold text-white truncate">${p.name}</div>
+            <div class="text-[8px] text-slate-400 font-bold">${p.pos}</div>
+          </div>
+        `;
+        box.appendChild(item);
+      });
+    }
+
+    // --- ROSTER MANAGEMENT MODAL ---
+    function openManageRosterModal() {
+      const team = getActiveTeam();
+      document.getElementById('roster-modal-team-label').textContent = `Đội: ${team.name} (${team.players.length} cầu thủ)`;
+      resetRosterForm();
+      renderRosterModalList();
+      document.getElementById('modal-roster').classList.remove('hidden');
+    }
+
+    function resetRosterForm() {
+      document.getElementById('roster-edit-player-id').value = '';
+      document.getElementById('roster-input-number').value = '';
+      document.getElementById('roster-input-name').value = '';
+      document.getElementById('roster-input-pos').value = 'MF';
+      document.getElementById('btn-save-roster-player').textContent = '+ Thêm cầu thủ vào đội';
+      document.getElementById('btn-cancel-roster-edit').classList.add('hidden');
+    }
+
+    function editRosterPlayer(playerId) {
+      const team = getActiveTeam();
+      const p = getPlayer(playerId, team);
+      if (!p) return;
+      document.getElementById('roster-edit-player-id').value = p.id;
+      document.getElementById('roster-input-number').value = p.number;
+      document.getElementById('roster-input-name').value = p.name;
+      document.getElementById('roster-input-pos').value = p.pos;
+      document.getElementById('btn-save-roster-player').textContent = 'Cập nhật cầu thủ';
+      document.getElementById('btn-cancel-roster-edit').classList.remove('hidden');
+    }
+
+    function saveRosterPlayer() {
+      const team = getActiveTeam();
+      const editId = document.getElementById('roster-edit-player-id').value;
+      const numVal = parseInt(document.getElementById('roster-input-number').value, 10) || (team.players.length + 1);
+      const nameVal = document.getElementById('roster-input-name').value.trim();
+      const posVal = document.getElementById('roster-input-pos').value;
+
+      if (!nameVal) {
+        showToast('Vui lòng nhập tên cầu thủ!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const p = getPlayer(editId, team);
+        if (p) {
+          p.number = numVal;
+          p.name = nameVal;
+          p.pos = posVal;
+        }
+        showToast(`Đã cập nhật #${numVal} ${nameVal}`, 'success');
+      } else {
+        team.players.push({
+          id: 'p_' + Date.now(),
+          number: numVal,
+          name: nameVal,
+          pos: posVal
+        });
+        showToast(`Đã thêm #${numVal} ${nameVal}`, 'success');
+      }
+
+      saveState();
+      resetRosterForm();
+      renderRosterModalList();
+      renderTeamHeader();
+      renderLineupTab();
+    }
+
+    function deleteRosterPlayer(playerId) {
+      const team = getActiveTeam();
+      team.players = team.players.filter(p => p.id !== playerId);
+      state.activeMatch.starters.forEach(s => {
+        if (s.playerId === playerId) s.playerId = null;
+      });
+      state.activeMatch.onPitchIds = state.activeMatch.onPitchIds.filter(id => id !== playerId);
+      saveState();
+      renderRosterModalList();
+      renderTeamHeader();
+      renderLineupTab();
+      showToast('Đã xóa cầu thủ khỏi đội', 'info');
+    }
+
+    function renderRosterModalList() {
+      const team = getActiveTeam();
+      document.getElementById('roster-modal-team-label').textContent = `Đội: ${team.name} (${team.players.length} cầu thủ)`;
+      const list = document.getElementById('roster-modal-list');
+      list.innerHTML = '';
+
+      const sorted = [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+      sorted.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-lg';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded bg-slate-800 text-amber-400 font-black text-[10px] flex items-center justify-center shrink-0">${p.number}</span>
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold text-white truncate">${p.name}</div>
+              <div class="text-[9px] text-emerald-400 font-bold">${p.pos}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-action="edit-roster-player" data-id="${p.id}"
+              class="px-2 h-7 rounded bg-slate-800 text-sky-400 font-bold text-[10px]">Sửa</button>
+            <button type="button" data-action="delete-roster-player" data-id="${p.id}"
+              class="px-2 h-7 rounded bg-slate-800 text-rose-400 font-bold text-[10px]">Xóa</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: TRẬN ĐẤU (LIVE MATCH LOGGER - BIDIRECTIONAL H1/H2 & LARGE +/-1')
+    // =========================================================================
+    function toggleLiveTimer() {
+      if (state.activeMatch.isRunning) pauseLiveTimer();
+      else startLiveTimer();
+    }
+
+    function startLiveTimer() {
+      state.activeMatch.isRunning = true;
+      saveState();
+      startTimerInterval();
+      renderLiveClockUI();
+      updateLiveNavDot();
+    }
+
+    function pauseLiveTimer() {
+      state.activeMatch.isRunning = false;
+      clearInterval(timerHandle);
+      timerHandle = null;
+      saveState();
+      renderLiveClockUI();
+      updateLiveNavDot();
+    }
+
+    function startTimerInterval() {
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = setInterval(() => {
+        state.activeMatch.elapsedSeconds += 1;
+        if (state.activeMatch.elapsedSeconds % 5 === 0) saveState();
+        renderLiveClockUI();
+      }, 1000);
+    }
+
+    function adjustLiveSeconds(delta) {
+      state.activeMatch.elapsedSeconds = Math.max(0, (state.activeMatch.elapsedSeconds || 0) + delta);
+      saveState();
+      renderLiveClockUI();
+    }
+
+    // BIDIRECTIONAL H1 <-> H2 SEGMENTED TOGGLE:
+    // - H1 -> H2: saves current H1 elapsed seconds (savedH1Seconds), sets currentHalf = 2,
+    //   jumps clock to halfDuration * 60, and automatically starts timer.
+    // - H2 -> H1: sets currentHalf = 1 and restores savedH1Seconds so accidental taps lose zero H1 time.
+    function setLiveHalf(targetHalf) {
+      const am = state.activeMatch;
+      const halfNum = Number(targetHalf);
+      const halfDur = Number(am.halfDuration) || 45;
+
+      if (halfNum === am.currentHalf) return;
+
+      if (halfNum === 2) {
+        am.savedH1Seconds = am.elapsedSeconds || 0;
+        am.currentHalf = 2;
+        am.elapsedSeconds = halfDur * 60;
+        startLiveTimer();
+        saveState();
+        renderLiveClockUI();
+        showToast(`▶ Hiệp 2 bắt đầu từ ${halfDur}:00 (Tự động chạy giờ)`, 'success');
+      } else if (halfNum === 1) {
+        am.currentHalf = 1;
+        am.elapsedSeconds = typeof am.savedH1Seconds === 'number' ? am.savedH1Seconds : 0;
+        saveState();
+        renderLiveClockUI();
+        showToast(`↩ Đã quay lại Hiệp 1 (${formatMMSS(am.elapsedSeconds)})`, 'info');
+      }
+    }
+
+    function renderLiveClockUI() {
+      const am = state.activeMatch;
+      const curHalf = am.currentHalf === 2 ? 2 : 1;
+
+      document.getElementById('live-clock-display').textContent = formatMMSS(am.elapsedSeconds || 0);
+      document.getElementById('live-half-badge').textContent = `Hiệp ${curHalf} • P.${getCurrentClockMinute()}'`;
+
+      const btnH1 = document.getElementById('btn-half-1');
+      const btnH2 = document.getElementById('btn-half-2');
+
+      if (curHalf === 1) {
+        btnH1.className = 'h-10 px-3.5 text-xs font-extrabold rounded-lg transition bg-emerald-500 text-slate-950 shadow';
+        btnH2.className = 'h-10 px-3.5 text-xs font-extrabold rounded-lg transition text-slate-400 hover:text-white';
+      } else {
+        btnH2.className = 'h-10 px-3.5 text-xs font-extrabold rounded-lg transition bg-amber-400 text-slate-950 shadow';
+        btnH1.className = 'h-10 px-3.5 text-xs font-extrabold rounded-lg transition text-slate-400 hover:text-white';
+      }
+
+      const toggleBtn = document.getElementById('btn-timer-toggle');
+      if (am.isRunning) {
+        toggleBtn.className = 'h-10 px-2.5 rounded-lg font-black text-[11px] flex items-center justify-center gap-1 shadow active:scale-95 transition shrink-0 bg-amber-400 text-slate-950';
+        toggleBtn.textContent = '⏸ Dừng';
+      } else {
+        toggleBtn.className = 'h-10 px-2.5 rounded-lg font-black text-[11px] flex items-center justify-center gap-1 shadow active:scale-95 transition shrink-0 bg-emerald-500 text-slate-950';
+        toggleBtn.textContent = '▶ Chạy';
+      }
+    }
+
+    function renderLiveTab() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+
+      document.getElementById('live-my-team').textContent = team.name;
+      document.getElementById('live-opponent').textContent = am.opponent || 'Đối thủ';
+
+      const tagEl = document.getElementById('live-match-type-tag');
+      if (am.matchType === 'tournament') {
+        const tr = getTournament(am.tournamentId);
+        tagEl.textContent = tr ? `Giải đấu • ${tr.name}` : 'Giải đấu';
+        tagEl.className = 'text-[9px] font-extrabold uppercase tracking-wider text-amber-400 block truncate';
+      } else {
+        const q = getQuarterFromDate(am.date);
+        const y = getYearFromDate(am.date);
+        tagEl.textContent = `Giao hữu • Q${q}/${y}`;
+        tagEl.className = 'text-[9px] font-extrabold uppercase tracking-wider text-emerald-400 block truncate';
+      }
+
+      const goalsFor = am.events.filter(e => e.type === 'goal').length;
+      const goalsAgainst = am.events.filter(e => e.type === 'conceded').length;
+      document.getElementById('live-score-for').textContent = goalsFor;
+      document.getElementById('live-score-against').textContent = goalsAgainst;
+
+      renderLiveClockUI();
+      renderLiveOnPitchGrid();
+      renderLiveTimeline();
+    }
+
+    function renderLiveOnPitchGrid() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const grid = document.getElementById('live-onpitch-grid');
+      grid.innerHTML = '';
+
+      const starterPosMap = new Map();
+      am.starters.forEach(s => {
+        if (s && s.playerId) starterPosMap.set(s.playerId, s.posGroup);
+      });
+
+      const subInMinMap = new Map();
+      const goalsMap = new Map();
+      const assistsMap = new Map();
+
+      am.events.forEach(ev => {
+        if (ev.type === 'sub') {
+          subInMinMap.set(ev.inId, ev.minute);
+        } else if (ev.type === 'goal') {
+          goalsMap.set(ev.scorerId, (goalsMap.get(ev.scorerId) || 0) + 1);
+          if (ev.assistId) assistsMap.set(ev.assistId, (assistsMap.get(ev.assistId) || 0) + 1);
+        }
+      });
+
+      const onPitchPlayers = am.onPitchIds
+        .map(id => {
+          const p = getPlayer(id, team);
+          if (!p) return null;
+          const displayPos = starterPosMap.get(id) || p.pos;
+          return { ...p, displayPos };
+        })
+        .filter(Boolean)
+        .sort((a, b) => (POS_WEIGHT[a.displayPos] || 5) - (POS_WEIGHT[b.displayPos] || 5) || a.number - b.number);
+
+      document.getElementById('live-onpitch-count').textContent = onPitchPlayers.length;
+
+      onPitchPlayers.forEach(p => {
+        const gCount = goalsMap.get(p.id) || 0;
+        const aCount = assistsMap.get(p.id) || 0;
+        const subMin = subInMinMap.get(p.id);
+
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/95 border border-slate-700/80 rounded-lg px-1.5 py-1 flex flex-col justify-between min-w-0';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-0.5">
+            <span class="text-[9px] font-black text-emerald-400 tabular-nums">#${p.number}</span>
+            <span class="text-[8px] font-extrabold px-1 rounded bg-slate-800 text-slate-300">${p.displayPos}</span>
+          </div>
+          <div class="text-[10px] font-extrabold text-white truncate leading-tight mt-0.5">${p.name}</div>
+          <div class="flex items-center gap-0.5 mt-0.5 min-h-[12px] text-[8px] font-black">
+            ${subMin !== undefined ? `<span class="px-1 rounded bg-amber-400/20 text-amber-300">V.${subMin}'</span>` : ''}
+            ${gCount > 0 ? `<span class="px-1 rounded bg-emerald-500/25 text-emerald-300">${gCount}G</span>` : ''}
+            ${aCount > 0 ? `<span class="px-1 rounded bg-sky-500/25 text-sky-300">${aCount}A</span>` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // --- GOAL FOR MODAL ---
+    function openGoalModal() {
+      tempScorerId = null;
+      document.getElementById('goal-minute-input').value = getCurrentClockMinute();
+      document.getElementById('goal-show-full-squad').checked = false;
+      renderGoalStep1();
+      document.getElementById('modal-goal').classList.remove('hidden');
+    }
+
+    function getGoalModalCandidatePlayers() {
+      const team = getActiveTeam();
+      const showAll = document.getElementById('goal-show-full-squad').checked;
+      if (showAll) {
+        return [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+      }
+      return state.activeMatch.onPitchIds
+        .map(id => getPlayer(id, team))
+        .filter(Boolean)
+        .sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+    }
+
+    function renderGoalStep1() {
+      tempScorerId = null;
+      document.getElementById('goal-step-subtitle').textContent = 'Bước 1: Chạm người ghi bàn';
+      document.getElementById('goal-scorer-preview-bar').classList.add('hidden');
+      document.getElementById('goal-no-assist-box').classList.add('hidden');
+
+      const grid = document.getElementById('goal-players-grid');
+      grid.innerHTML = '';
+
+      getGoalModalCandidatePlayers().forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.action = 'pick-goal-scorer';
+        btn.dataset.playerId = p.id;
+        btn.className = 'p-2 rounded-xl bg-slate-800 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 text-left flex items-center gap-2 active:scale-95 transition';
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">${p.number}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+            <div class="text-[9px] text-slate-400 font-bold">${p.pos}</div>
+          </div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderGoalStep2(scorerId) {
+      const team = getActiveTeam();
+      tempScorerId = scorerId;
+      const scorer = getPlayer(scorerId, team);
+
+      document.getElementById('goal-step-subtitle').textContent = 'Bước 2: Chạm người kiến tạo';
+      document.getElementById('goal-scorer-preview-name').textContent = `#${scorer.number} ${scorer.name}`;
+      document.getElementById('goal-scorer-preview-bar').classList.remove('hidden');
+      document.getElementById('goal-no-assist-box').classList.remove('hidden');
+
+      const grid = document.getElementById('goal-players-grid');
+      grid.innerHTML = '';
+
+      getGoalModalCandidatePlayers()
+        .filter(p => p.id !== scorerId)
+        .forEach(p => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.action = 'pick-goal-assist';
+          btn.dataset.playerId = p.id;
+          btn.className = 'p-2 rounded-xl bg-slate-800 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400 text-left flex items-center gap-2 active:scale-95 transition';
+          btn.innerHTML = `
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-black text-xs flex items-center justify-center shrink-0">${p.number}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+              <div class="text-[9px] text-slate-400 font-bold">${p.pos}</div>
+            </div>
+          `;
+          grid.appendChild(btn);
+        });
+    }
+
+    function finalizeGoalFor(assistId) {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const minute = parseInt(document.getElementById('goal-minute-input').value, 10) || getCurrentClockMinute();
+      const scorer = getPlayer(tempScorerId, team);
+      const assister = assistId ? getPlayer(assistId, team) : null;
+
+      am.events.push({
+        id: 'ev_' + Date.now(),
+        type: 'goal',
+        half: am.currentHalf || 1,
+        minute,
+        scorerId: tempScorerId,
+        assistId: assistId || null
+      });
+
+      saveState();
+      closeModal('modal-goal');
+      renderLiveTab();
+      showToast(
+        assister ? `⚽ ${minute}' VÀO! ${scorer.name} (KT: ${assister.name})` : `⚽ ${minute}' VÀO! ${scorer.name}`,
+        'success'
+      );
+    }
+
+    function logConcededOneTap() {
+      const am = state.activeMatch;
+      const minute = getCurrentClockMinute();
+      am.events.push({
+        id: 'ev_' + Date.now(),
+        type: 'conceded',
+        half: am.currentHalf || 1,
+        minute
+      });
+      saveState();
+      renderLiveTab();
+      showToast(`🥅 ${minute}' Đã ghi nhận BÀN THUA (${am.opponent || 'Đối thủ'})`, 'danger');
+    }
+
+    // --- SUBSTITUTION MODAL ---
+    function openSubModal() {
+      tempSubOutId = null;
+      tempSubInId = null;
+      document.getElementById('sub-minute-input').value = getCurrentClockMinute();
+      renderSubModalColumns();
+      document.getElementById('modal-sub').classList.remove('hidden');
+    }
+
+    function renderSubModalColumns() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const outBox = document.getElementById('sub-out-list');
+      const inBox = document.getElementById('sub-in-list');
+      outBox.innerHTML = '';
+      inBox.innerHTML = '';
+
+      const onPitch = am.onPitchIds
+        .map(id => getPlayer(id, team))
+        .filter(Boolean)
+        .sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+
+      const availableBench = team.players
+        .filter(p => !am.onPitchIds.includes(p.id))
+        .sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+
+      onPitch.forEach(p => {
+        const active = tempSubOutId === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.action = 'pick-sub-out';
+        btn.dataset.playerId = p.id;
+        btn.className = `w-full p-1.5 rounded-lg border text-left flex items-center gap-1.5 transition active:scale-95 ${
+          active ? 'bg-rose-600 text-white border-rose-300 shadow' : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded ${active ? 'bg-white text-rose-600' : 'bg-slate-800 text-rose-400'} font-black text-[10px] flex items-center justify-center shrink-0">${p.number}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-extrabold truncate">${p.name}</div>
+            <div class="text-[9px] opacity-75">${p.pos}</div>
+          </div>
+        `;
+        outBox.appendChild(btn);
+      });
+
+      if (availableBench.length === 0) {
+        inBox.innerHTML = '<div class="text-[10px] text-slate-500 text-center py-4">Hết cầu thủ dự bị</div>';
+      } else {
+        availableBench.forEach(p => {
+          const active = tempSubInId === p.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.action = 'pick-sub-in';
+          btn.dataset.playerId = p.id;
+          btn.className = `w-full p-1.5 rounded-lg border text-left flex items-center gap-1.5 transition active:scale-95 ${
+            active ? 'bg-emerald-500 text-slate-950 border-emerald-200 shadow' : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-200'
+          }`;
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded ${active ? 'bg-slate-950 text-emerald-400' : 'bg-slate-800 text-emerald-400'} font-black text-[10px] flex items-center justify-center shrink-0">${p.number}</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] font-extrabold truncate">${p.name}</div>
+              <div class="text-[9px] opacity-75">${p.pos}</div>
+            </div>
+          `;
+          inBox.appendChild(btn);
+        });
+      }
+
+      const confirmBtn = document.getElementById('btn-confirm-sub');
+      if (tempSubOutId && tempSubInId) {
+        const pOut = getPlayer(tempSubOutId, team);
+        const pIn = getPlayer(tempSubInId, team);
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = `Xác nhận: ${pOut.name} RA ⇄ ${pIn.name} VÀO`;
+      } else {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Chọn 1 Người ra & 1 Người vào';
+      }
+    }
+
+    function confirmSubstitution() {
+      if (!tempSubOutId || !tempSubInId) return;
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const minute = parseInt(document.getElementById('sub-minute-input').value, 10) || getCurrentClockMinute();
+      const pOut = getPlayer(tempSubOutId, team);
+      const pIn = getPlayer(tempSubInId, team);
+
+      am.onPitchIds = am.onPitchIds.map(id => (id === tempSubOutId ? tempSubInId : id));
+      am.events.push({
+        id: 'ev_' + Date.now(),
+        type: 'sub',
+        half: am.currentHalf || 1,
+        minute,
+        outId: tempSubOutId,
+        inId: tempSubInId
+      });
+
+      saveState();
+      closeModal('modal-sub');
+      renderLiveTab();
+      showToast(`🔄 ${minute}' ${pIn.name} vào thay ${pOut.name}`, 'warning');
+    }
+
+    function renderLiveTimeline() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const box = document.getElementById('live-timeline-container');
+      const orderBtn = document.getElementById('btn-toggle-timeline-order');
+
+      document.getElementById('live-events-count').textContent = am.events.length;
+      orderBtn.textContent = timelineNewestFirst ? '↓ Mới nhất' : '↑ Cũ nhất';
+
+      if (am.events.length === 0) {
+        box.innerHTML = '<div class="text-center py-6 text-[11px] text-slate-500 border border-dashed border-slate-700 rounded-xl">Chưa có diễn biến nào. Bấm giờ và chạm các nút phía trên.</div>';
+        return;
+      }
+
+      const displayList = timelineNewestFirst ? [...am.events].reverse() : [...am.events];
+      box.innerHTML = '';
+
+      displayList.forEach(ev => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2';
+
+        let minBadge = '';
+        let infoHtml = '';
+
+        if (ev.type === 'goal') {
+          const s = getPlayer(ev.scorerId, team);
+          const a = ev.assistId ? getPlayer(ev.assistId, team) : null;
+          minBadge = `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-black text-[10px] tabular-nums shrink-0">${ev.minute}'</span>`;
+          infoHtml = `
+            <span class="text-[11px] font-extrabold text-white">⚽ ${s ? s.name : 'Cầu thủ'}</span>
+            ${a ? `<span class="text-[10px] text-sky-400 font-bold ml-1">(KT: ${a.name})</span>` : ''}
+          `;
+        } else if (ev.type === 'conceded') {
+          minBadge = `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-black text-[10px] tabular-nums shrink-0">${ev.minute}'</span>`;
+          infoHtml = `<span class="text-[11px] font-extrabold text-rose-400">🥅 BÀN THUA (${am.opponent || 'Đối thủ'})</span>`;
+        } else if (ev.type === 'sub') {
+          const pOut = getPlayer(ev.outId, team);
+          const pIn = getPlayer(ev.inId, team);
+          minBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-400 font-black text-[10px] tabular-nums shrink-0">${ev.minute}'</span>`;
+          infoHtml = `
+            <span class="text-[11px] font-extrabold text-emerald-400">▲ ${pIn ? pIn.name : '?'}</span>
+            <span class="text-[11px] font-extrabold text-rose-400 ml-1.5">▼ ${pOut ? pOut.name : '?'}</span>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1 truncate">
+            ${minBadge}
+            <div class="min-w-0 flex-1 truncate">${infoHtml}</div>
+          </div>
+          <button type="button" data-action="undo-live-event" data-id="${ev.id}" title="Xóa sự kiện"
+            class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-400 font-black text-xs flex items-center justify-center shrink-0">
+            ×
+          </button>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function undoLiveEvent(evId) {
+      const am = state.activeMatch;
+      am.events = am.events.filter(e => e.id !== evId);
+      let pitch = am.starters.map(s => s.playerId).filter(Boolean);
+      am.events.forEach(item => {
+        if (item.type === 'sub') {
+          pitch = pitch.map(id => (id === item.outId ? item.inId : id));
+        }
+      });
+      am.onPitchIds = pitch;
+
+      saveState();
+      renderLiveTab();
+      showToast('Đã xóa sự kiện', 'info');
+    }
+
+    function confirmResetActiveMatch() {
+      openConfirm(
+        'Tạo trận đấu mới?',
+        'Đồng hồ, tỷ số và diễn biến đang nhập sẽ được đặt lại về 0.',
+        () => {
+          resetActiveMatchForTeam(getActiveTeam());
+          saveState();
+          renderLineupTab();
+          renderLiveTab();
+          showToast('Đã đặt lại trận đấu mới!', 'success');
+        }
+      );
+    }
+
+    // =========================================================================
+    // TAB 3: BÁO CÁO (POST-MATCH REPORT)
+    // =========================================================================
+    function renderReportTab() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const halfDur = Number(am.halfDuration) || 45;
+      const maxMins = halfDur * 2;
+
+      document.getElementById('report-date-label').textContent = `📅 ${am.date || '--'}`;
+      document.getElementById('report-my-team').textContent = team.name;
+      document.getElementById('report-opponent').textContent = am.opponent || 'Đối thủ';
+      document.getElementById('report-regulation-label').textContent = `Chuẩn ${maxMins}' (2×${halfDur}')`;
+
+      const badge = document.getElementById('report-type-badge');
+      if (am.matchType === 'tournament') {
+        const tr = getTournament(am.tournamentId);
+        badge.textContent = tr ? `Giải đấu • ${tr.name}` : 'Giải đấu';
+        badge.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-extrabold';
+      } else {
+        const q = getQuarterFromDate(am.date);
+        const y = getYearFromDate(am.date);
+        badge.textContent = `Giao hữu • Q${q}/${y}`;
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold';
+      }
+
+      const goalsFor = am.events.filter(e => e.type === 'goal').length;
+      const goalsAgainst = am.events.filter(e => e.type === 'conceded').length;
+      document.getElementById('report-score-for').textContent = goalsFor;
+      document.getElementById('report-score-against').textContent = goalsAgainst;
+
+      document.getElementById('report-events-summary').innerHTML = buildEventsSummaryHTML(am.events, team);
+      const reportData = computeMatchReport(am, team.players);
+      document.getElementById('report-minutes-tbody').innerHTML = buildMinutesTableHTML(reportData);
+    }
+
+    function buildEventsSummaryHTML(events, team) {
+      if (!events || events.length === 0) {
+        return '<p class="text-slate-500 text-center py-0.5">Chưa có sự kiện bàn thắng / thay người</p>';
+      }
+      return events.map(ev => {
+        if (ev.type === 'goal') {
+          const s = getPlayer(ev.scorerId, team);
+          const a = ev.assistId ? getPlayer(ev.assistId, team) : null;
+          return `<div class="flex items-center justify-between text-emerald-300">
+            <span>⚽ <strong>${ev.minute}'</strong> ${s ? s.name : 'Cầu thủ'} ${a ? `(KT: ${a.name})` : ''}</span>
+            <span class="text-[9px] font-bold bg-emerald-500/20 px-1.5 py-0.5 rounded">Ghi bàn</span>
+          </div>`;
+        } else if (ev.type === 'conceded') {
+          return `<div class="flex items-center justify-between text-rose-400">
+            <span>🥅 <strong>${ev.minute}'</strong> Bàn thua</span>
+            <span class="text-[9px] font-bold bg-rose-500/20 px-1.5 py-0.5 rounded">Thủng lưới</span>
+          </div>`;
+        } else {
+          const pOut = getPlayer(ev.outId, team);
+          const pIn = getPlayer(ev.inId, team);
+          return `<div class="flex items-center justify-between text-amber-300">
+            <span>🔄 <strong>${ev.minute}'</strong> ${pIn ? pIn.name : '?'} vào ⇄ ${pOut ? pOut.name : '?'} ra</span>
+            <span class="text-[9px] font-bold bg-amber-500/20 px-1.5 py-0.5 rounded">Thay người</span>
+          </div>`;
+        }
+      }).join('');
+    }
+
+    function buildMinutesTableHTML(reportData) {
+      const renderRow = (r, isUnused = false) => {
+        let tag = '';
+        if (r.role === 'starter') {
+          tag = `<span class="ml-1 px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-extrabold uppercase">Chính</span>`;
+        } else if (r.role === 'sub') {
+          tag = `<span class="ml-1 px-1 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[9px] font-extrabold">Vào ${r.inMinute}'</span>`;
+        } else {
+          tag = `<span class="ml-1 px-1 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-semibold">Dự bị</span>`;
+        }
+        const outNote = r.outMinute !== null ? `<span class="ml-1 text-[9px] text-rose-400 font-bold">(Ra ${r.outMinute}')</span>` : '';
+
+        return `
+          <tr class="${isUnused ? 'opacity-45' : 'bg-slate-800/35'}">
+            <td class="py-1.5 px-2.5 font-bold text-white">
+              <div class="flex flex-wrap items-center">
+                <span class="text-slate-400 font-mono mr-1">#${r.number}</span>
+                <span>${r.name}</span>
+                ${tag}
+                ${outNote}
+              </div>
+            </td>
+            <td class="py-1.5 px-1.5 text-center text-slate-300 font-bold">${r.posGroup}</td>
+            <td class="py-1.5 px-1.5 text-center font-black tabular-nums ${r.minutes > 0 ? 'text-amber-400' : 'text-slate-500'}">${r.minutes}'</td>
+            <td class="py-1.5 px-1.5 text-center font-black tabular-nums ${r.goals > 0 ? 'text-emerald-400' : 'text-slate-600'}">${r.goals || '-'}</td>
+            <td class="py-1.5 px-2.5 text-center font-black tabular-nums ${r.assists > 0 ? 'text-sky-400' : 'text-slate-600'}">${r.assists || '-'}</td>
+          </tr>
+        `;
+      };
+
+      let html = '';
+      reportData.starters.forEach(r => { html += renderRow(r, false); });
+      reportData.subs.forEach(r => { html += renderRow(r, false); });
+
+      if (reportData.unused.length > 0) {
+        html += `
+          <tr class="bg-slate-950/80">
+            <td colspan="5" class="py-1 px-2.5 text-[9px] font-extrabold uppercase tracking-wider text-slate-500">
+              Dự bị không vào sân (0')
+            </td>
+          </tr>
+        `;
+        reportData.unused.forEach(r => { html += renderRow(r, true); });
+      }
+      return html;
+    }
+
+    function saveActiveMatchToArchive() {
+      const team = getActiveTeam();
+      const am = state.activeMatch;
+      const starterCount = am.starters.filter(s => s && s.playerId).length;
+
+      if (starterCount === 0) {
+        showToast('Vui lòng chọn đội hình xuất phát trước khi lưu!', 'warning');
+        return;
+      }
+
+      if (am.matchType === 'tournament' && !am.tournamentId) {
+        showToast('Vui lòng chọn hoặc tạo giải đấu trước khi lưu trận giải đấu!', 'warning');
+        return;
+      }
+
+      pauseLiveTimer();
+
+      const sortedEvents = [...am.events].sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+      const goalsFor = sortedEvents.filter(e => e.type === 'goal').length;
+      const goalsAgainst = sortedEvents.filter(e => e.type === 'conceded').length;
+
+      const draftObj = {
+        id: 'match_' + Date.now(),
+        teamId: team.id,
+        date: am.date || new Date().toISOString().split('T')[0],
+        opponent: am.opponent || 'Đối thủ',
+        matchType: am.matchType || 'friendly',
+        tournamentId: am.matchType === 'tournament' ? am.tournamentId : null,
+        halfDuration: Number(am.halfDuration) || 45,
+        formation: am.formation || '3-4-3',
+        starters: JSON.parse(JSON.stringify(am.starters)),
+        events: sortedEvents,
+        scoreFor: goalsFor,
+        scoreAgainst: goalsAgainst
+      };
+
+      const rep = computeMatchReport(draftObj, team.players);
+      draftObj.playerStats = rep.allPlayers;
+
+      state.matches.unshift(draftObj);
+      saveState();
+      renderTeamHeader();
+      showToast(`✅ Đã lưu trận vs ${draftObj.opponent} vào Lịch sử!`, 'success');
+      switchTab('history');
+    }
+
+    function copyZaloReport(matchObj = null) {
+      const team = getActiveTeam();
+      const target = matchObj || state.activeMatch;
+      const events = target.events || [];
+      const goalsFor = events.filter(e => e.type === 'goal').length;
+      const goalsAgainst = events.filter(e => e.type === 'conceded').length;
+      const reportData = computeMatchReport(target, team.players);
+
+      const typeLabel = target.matchType === 'tournament'
+        ? `Giải đấu: ${getTournament(target.tournamentId)?.name || 'Giải đấu'}`
+        : `Giao hữu (Q${getQuarterFromDate(target.date)}/${getYearFromDate(target.date)})`;
+
+      const startersStr = reportData.starters
+        .map(p => `${p.name} (${p.posGroup})`)
+        .join(', ');
+
+      const eventsStr = events.map(ev => {
+        if (ev.type === 'goal') {
+          const s = getPlayer(ev.scorerId, team);
+          const a = ev.assistId ? getPlayer(ev.assistId, team) : null;
+          return `- ${ev.minute}' ⚽ ${s ? s.name : ''} ghi bàn${a ? ` (KT: ${a.name})` : ''}`;
+        } else if (ev.type === 'conceded') {
+          return `- ${ev.minute}' 🥅 Bàn thua`;
+        } else {
+          const pOut = getPlayer(ev.outId, team);
+          const pIn = getPlayer(ev.inId, team);
+          return `- ${ev.minute}' 🔄 ${pIn ? pIn.name : ''} vào thay ${pOut ? pOut.name : ''}`;
+        }
+      }).join('\n');
+
+      const activeMinutesLines = reportData.activePlayers.map(r => {
+        const tag = r.role === 'starter' ? `Đá chính - ${r.posGroup}` : `Vào ${r.inMinute}' - ${r.posGroup}`;
+        return `• #${r.number} ${r.name} (${tag}): ${r.minutes}'${r.goals ? ` | ${r.goals}G` : ''}${r.assists ? ` | ${r.assists}A` : ''}`;
+      }).join('\n');
+
+      const text = [
+        `📋 BÁO CÁO TRẬN ĐẤU (${target.date})`,
+        `🏆 ${team.name} ${goalsFor} - ${goalsAgainst} ${target.opponent || 'Đối thủ'}`,
+        `📌 ${typeLabel} | Sơ đồ ${target.formation} (Chuẩn ${reportData.maxMin}')`,
+        ``,
+        `🏃 ĐỘI HÌNH XUẤT PHÁT (GK → FW):`,
+        startersStr || '(Chưa xếp)',
+        ``,
+        `⏱ DIỄN BIẾN:`,
+        eventsStr || '(Không có sự kiện)',
+        ``,
+        `📊 THỐNG KÊ PHÚT THI ĐẤU:`,
+        activeMinutesLines || '(Chưa có dữ liệu)'
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Đã copy báo cáo chuẩn Zalo!', 'success');
+      } catch (err) {
+        showToast('Không thể copy tự động!', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function exportSingleMatchCSV(matchObj = null) {
+      const team = getActiveTeam();
+      const target = matchObj || state.activeMatch;
+      const events = target.events || [];
+      const goalsFor = events.filter(e => e.type === 'goal').length;
+      const goalsAgainst = events.filter(e => e.type === 'conceded').length;
+      const reportData = computeMatchReport(target, team.players);
+
+      const typeLabel = target.matchType === 'tournament'
+        ? (getTournament(target.tournamentId)?.name || 'Giai dau')
+        : `Giao huu Q${getQuarterFromDate(target.date)}/${getYearFromDate(target.date)}`;
+
+      const csvRows = [
+        ['BAO CAO TRAN DAU', `${team.name} vs ${target.opponent}`, `Ty so: ${goalsFor}-${goalsAgainst}`, `Ngay: ${target.date}`, typeLabel],
+        [],
+        ['So ao', 'Cau thu', 'Vi tri', 'Vai tro', 'So phut', 'Ban thang (G)', 'Kien tao (A)', 'Phut vao', 'Phut ra']
+      ];
+
+      reportData.allPlayers.forEach(r => {
+        csvRows.push([
+          r.number,
+          r.name,
+          r.posGroup,
+          r.role === 'starter' ? 'Da chinh' : (r.role === 'sub' ? `Vao ${r.inMinute}'` : 'Du bi'),
+          r.minutes,
+          r.goals,
+          r.assists,
+          r.inMinute !== null ? r.inMinute : '',
+          r.outMinute !== null ? r.outMinute : ''
+        ]);
+      });
+
+      const csvStr = '\uFEFF' + csvRows.map(row => row.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const fname = `TranDau_${slugify(team.name)}_vs_${slugify(target.opponent)}_${target.date}.csv`;
+      downloadBlob(csvStr, fname, 'text/csv;charset=utf-8;');
+      showToast('Đã xuất file CSV trận đấu!', 'success');
+    }
+
+    // =========================================================================
+    // TAB 4: LỊCH SỬ (MATCH ARCHIVE - TAP CARD DIRECTLY FOR DETAIL)
+    // =========================================================================
+    function renderHistoryTab() {
+      const team = getActiveTeam();
+      document.getElementById('history-team-name').textContent = team.name;
+
+      ['all', 'friendly', 'tournament'].forEach(f => {
+        const btn = document.getElementById(`hist-filter-${f}`);
+        btn.className = (historyFilter === f)
+          ? 'h-7 rounded-md text-[11px] font-black bg-emerald-500 text-slate-950 shadow transition'
+          : 'h-7 rounded-md text-[11px] font-extrabold text-slate-400 hover:text-white transition';
+      });
+
+      let teamMatches = state.matches.filter(m => m.teamId === team.id);
+      document.getElementById('history-total-count').textContent = teamMatches.length;
+
+      if (historyFilter === 'friendly') {
+        teamMatches = teamMatches.filter(m => m.matchType === 'friendly');
+      } else if (historyFilter === 'tournament') {
+        teamMatches = teamMatches.filter(m => m.matchType === 'tournament');
+      }
+
+      teamMatches.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const box = document.getElementById('history-list-container');
+      box.innerHTML = '';
+
+      if (teamMatches.length === 0) {
+        box.innerHTML = `
+          <div class="text-center py-8 px-3 bg-slate-800/40 border border-dashed border-slate-700 rounded-xl">
+            <p class="text-xs font-bold text-slate-300">Chưa có trận đấu nào trong mục này</p>
+            <p class="text-[10px] text-slate-500 mt-1">Vào Tab <strong>Báo cáo</strong> và bấm <strong>"Lưu trận vào Lịch sử"</strong> sau khi kết thúc trận.</p>
+          </div>
+        `;
+        return;
+      }
+
+      teamMatches.forEach(m => {
+        const isWin = m.scoreFor > m.scoreAgainst;
+        const isDraw = m.scoreFor === m.scoreAgainst;
+        const resBadge = isWin
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-black">THẮNG</span>'
+          : (isDraw
+              ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-black">HÒA</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[9px] font-black">THUA</span>');
+
+        let categoryBadge = '';
+        if (m.matchType === 'tournament') {
+          const tr = getTournament(m.tournamentId);
+          categoryBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-extrabold text-[9px] truncate max-w-[175px]">Giải đấu • ${tr ? tr.name : 'Giải'}</span>`;
+        } else {
+          const q = getQuarterFromDate(m.date);
+          const y = getYearFromDate(m.date);
+          categoryBadge = `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 font-extrabold text-[9px]">Giao hữu • Q${q}/${y}</span>`;
+        }
+
+        const halfDur = Number(m.halfDuration) || 45;
+        // NO external Sửa / Chi tiết buttons — tapping anywhere on card opens Match Detail Modal
+        const card = document.createElement('div');
+        card.dataset.action = 'open-match-detail';
+        card.dataset.id = m.id;
+        card.className = 'bg-slate-800/90 hover:bg-slate-800 active:scale-[0.99] border border-slate-700/80 hover:border-emerald-500/50 rounded-xl p-2.5 shadow space-y-1.5 cursor-pointer transition';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pointer-events-none">
+            ${categoryBadge}
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] text-slate-400 font-semibold">${m.date} • 2x${halfDur}'</span>
+              ${resBadge}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pointer-events-none">
+            <div class="font-extrabold text-xs text-white truncate flex-1">${team.name}</div>
+            <div class="px-2.5 py-0.5 rounded-lg bg-slate-950 border border-slate-700 font-black text-sm tabular-nums shrink-0">
+              <span class="text-emerald-400">${m.scoreFor}</span>
+              <span class="text-slate-600 mx-0.5">-</span>
+              <span class="text-rose-400">${m.scoreAgainst}</span>
+            </div>
+            <div class="font-extrabold text-xs text-white truncate flex-1 text-right">${m.opponent}</div>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function openMatchDetailModal(matchId) {
+      const team = getActiveTeam();
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match) return;
+      activeDetailMatchId = matchId;
+
+      const typeText = match.matchType === 'tournament'
+        ? `Giải đấu: ${getTournament(match.tournamentId)?.name || 'Giải đấu'}`
+        : `Giao hữu • Q${getQuarterFromDate(match.date)}/${getYearFromDate(match.date)}`;
+
+      document.getElementById('detail-modal-title').textContent = `${team.name} ${match.scoreFor} - ${match.scoreAgainst} ${match.opponent}`;
+      document.getElementById('detail-modal-subtitle').textContent = `${match.date} • ${typeText} • 2x${match.halfDuration || 45}'`;
+
+      const reportData = computeMatchReport(match, team.players);
+      document.getElementById('detail-modal-body').innerHTML = `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1 text-[11px]">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400 mb-0.5">Diễn biến trận đấu</div>
+          ${buildEventsSummaryHTML(match.events, team)}
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-[9px] font-extrabold uppercase text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 px-2.5">Cầu thủ</th>
+                <th class="py-1.5 px-1.5 text-center">VT</th>
+                <th class="py-1.5 px-1.5 text-center">Phút</th>
+                <th class="py-1.5 px-1.5 text-center text-emerald-400">G</th>
+                <th class="py-1.5 px-2.5 text-center text-sky-400">A</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-[11px]">
+              ${buildMinutesTableHTML(reportData)}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('modal-match-detail').classList.remove('hidden');
+    }
+
+    // --- HISTORICAL MATCH EDITOR MODAL ---
+    function openEditHistoricalMatchModal(matchId) {
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match) return;
+
+      editingMatchDraft = JSON.parse(JSON.stringify(match));
+      if (!Array.isArray(editingMatchDraft.events)) editingMatchDraft.events = [];
+      if (!Array.isArray(editingMatchDraft.starters)) editingMatchDraft.starters = [];
+
+      document.getElementById('edit-starters-body').classList.add('hidden');
+      document.getElementById('edit-starters-toggle-label').textContent = 'Mở rộng ▼';
+
+      renderEditMatchModal();
+      document.getElementById('modal-edit-match').classList.remove('hidden');
+    }
+
+    function updateEditDraftLiveScoreBadge() {
+      if (!editingMatchDraft) return;
+      const gf = editingMatchDraft.events.filter(e => e.type === 'goal').length;
+      const ga = editingMatchDraft.events.filter(e => e.type === 'conceded').length;
+      document.getElementById('edit-match-live-score').textContent = `Tỷ số: ${gf} - ${ga}`;
+    }
+
+    function addEventToEditDraft(evType) {
+      if (!editingMatchDraft) return;
+      const team = getActiveTeam();
+      const firstPlayerId = team.players[0] ? team.players[0].id : null;
+      const secondPlayerId = team.players[1] ? team.players[1].id : firstPlayerId;
+
+      if (evType === 'goal') {
+        editingMatchDraft.events.push({
+          id: 'ev_edit_' + Date.now(),
+          type: 'goal',
+          minute: 45,
+          scorerId: firstPlayerId,
+          assistId: null
+        });
+      } else if (evType === 'conceded') {
+        editingMatchDraft.events.push({
+          id: 'ev_edit_' + Date.now(),
+          type: 'conceded',
+          minute: 45
+        });
+      } else if (evType === 'sub') {
+        editingMatchDraft.events.push({
+          id: 'ev_edit_' + Date.now(),
+          type: 'sub',
+          minute: 60,
+          outId: firstPlayerId,
+          inId: secondPlayerId
+        });
+      }
+      renderEditMatchModal();
+    }
+
+    function changeEditDraftEventType(evIndex, newType) {
+      if (!editingMatchDraft || !editingMatchDraft.events[evIndex]) return;
+      const team = getActiveTeam();
+      const firstPlayerId = team.players[0] ? team.players[0].id : null;
+      const secondPlayerId = team.players[1] ? team.players[1].id : firstPlayerId;
+      const oldEv = editingMatchDraft.events[evIndex];
+      const keepMin = Number(oldEv.minute) || 45;
+
+      if (newType === 'goal') {
+        editingMatchDraft.events[evIndex] = {
+          id: oldEv.id || ('ev_edit_' + Date.now()),
+          type: 'goal',
+          minute: keepMin,
+          scorerId: oldEv.scorerId || oldEv.inId || firstPlayerId,
+          assistId: oldEv.assistId || null
+        };
+      } else if (newType === 'conceded') {
+        editingMatchDraft.events[evIndex] = {
+          id: oldEv.id || ('ev_edit_' + Date.now()),
+          type: 'conceded',
+          minute: keepMin
+        };
+      } else if (newType === 'sub') {
+        editingMatchDraft.events[evIndex] = {
+          id: oldEv.id || ('ev_edit_' + Date.now()),
+          type: 'sub',
+          minute: keepMin,
+          outId: oldEv.outId || oldEv.scorerId || firstPlayerId,
+          inId: oldEv.inId || secondPlayerId
+        };
+      }
+      renderEditMatchModal();
+    }
+
+    function renderEditMatchModal() {
+      if (!editingMatchDraft) return;
+      const team = getActiveTeam();
+      const sortedSquad = [...team.players].sort((a, b) => (POS_WEIGHT[a.pos] || 5) - (POS_WEIGHT[b.pos] || 5) || a.number - b.number);
+
+      document.getElementById('edit-match-opponent').value = editingMatchDraft.opponent || '';
+      document.getElementById('edit-match-date').value = editingMatchDraft.date || '';
+      updateEditDraftLiveScoreBadge();
+
+      const btnF = document.getElementById('edit-type-friendly');
+      const btnT = document.getElementById('edit-type-tournament');
+      const tourWrap = document.getElementById('edit-tour-select-wrap');
+
+      if (editingMatchDraft.matchType === 'tournament') {
+        btnT.className = 'h-7 rounded-md text-[11px] font-black bg-amber-400 text-slate-950 shadow transition';
+        btnF.className = 'h-7 rounded-md text-[11px] font-extrabold text-slate-400 hover:text-white transition';
+        tourWrap.classList.remove('hidden');
+
+        const tourSel = document.getElementById('edit-match-tournament');
+        const teamTours = state.tournaments.filter(t => t.teamId === team.id);
+        tourSel.innerHTML = '';
+        if (teamTours.length === 0) {
+          tourSel.innerHTML = '<option value="">-- Chưa có giải đấu --</option>';
+        } else {
+          teamTours.forEach(tr => {
+            const opt = document.createElement('option');
+            opt.value = tr.id;
+            opt.textContent = `${tr.name} (${tr.year})`;
+            if (tr.id === editingMatchDraft.tournamentId) opt.selected = true;
+            tourSel.appendChild(opt);
+          });
+        }
+      } else {
+        btnF.className = 'h-7 rounded-md text-[11px] font-black bg-emerald-500 text-slate-950 shadow transition';
+        btnT.className = 'h-7 rounded-md text-[11px] font-extrabold text-slate-400 hover:text-white transition';
+        tourWrap.classList.add('hidden');
+      }
+
+      const curDur = Number(editingMatchDraft.halfDuration) || 45;
+      [45, 40, 35, 30].forEach(d => {
+        const b = document.getElementById(`edit-dur-${d}`);
+        b.className = (curDur === d)
+          ? 'h-7 rounded text-[11px] font-black bg-emerald-500 text-slate-950 shadow transition'
+          : 'h-7 rounded text-[11px] font-extrabold text-slate-400 hover:text-white transition';
+      });
+
+      // Starting 11 Dropdowns
+      const startersBody = document.getElementById('edit-starters-body');
+      startersBody.innerHTML = '';
+      editingMatchDraft.starters.forEach((slot, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-1.5';
+        const optionsHtml = [
+          `<option value="">-- Trống --</option>`,
+          ...sortedSquad.map(p => `<option value="${p.id}" ${p.id === slot.playerId ? 'selected' : ''}>#${p.number} ${p.name} (${p.pos})</option>`)
+        ].join('');
+
+        row.innerHTML = `
+          <span class="w-8 h-7 rounded bg-slate-900 border border-slate-800 text-[9px] font-black text-emerald-400 flex items-center justify-center shrink-0">
+            ${slot.posGroup}
+          </span>
+          <select data-edit-starter-idx="${idx}"
+            class="flex-1 h-7 px-2 rounded bg-slate-900 border border-slate-700 text-white font-bold text-[11px]">
+            ${optionsHtml}
+          </select>
+        `;
+        startersBody.appendChild(row);
+      });
+
+      // Events Editor
+      const eventsList = document.getElementById('edit-events-list');
+      document.getElementById('edit-events-count-badge').textContent = `${editingMatchDraft.events.length} sự kiện`;
+      eventsList.innerHTML = '';
+
+      if (editingMatchDraft.events.length === 0) {
+        eventsList.innerHTML = '<div class="text-center py-4 text-[10px] text-slate-500 border border-dashed border-slate-800 rounded-lg">Chưa có sự kiện nào. Dùng 3 nút phía trên để thêm mới.</div>';
+      } else {
+        editingMatchDraft.events.forEach((ev, idx) => {
+          const card = document.createElement('div');
+
+          const typeSwitcherHtml = `
+            <select data-edit-ev-idx="${idx}" data-edit-ev-field="type"
+              class="h-7 px-1.5 rounded bg-slate-950 border border-slate-700 text-white font-black text-[10px]">
+              <option value="goal" ${ev.type === 'goal' ? 'selected' : ''}>⚽ Bàn thắng</option>
+              <option value="conceded" ${ev.type === 'conceded' ? 'selected' : ''}>🥅 Bàn thua</option>
+              <option value="sub" ${ev.type === 'sub' ? 'selected' : ''}>🔄 Thay người</option>
+            </select>
+          `;
+
+          const minuteAndDelHtml = `
+            <div class="flex items-center gap-1.5">
+              <label class="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                <span>Phút:</span>
+                <input type="number" min="1" max="150" value="${ev.minute}" data-edit-ev-idx="${idx}" data-edit-ev-field="minute"
+                  class="w-12 h-7 px-1 rounded bg-slate-950 border border-slate-700 text-center text-[11px] font-black text-amber-400 tabular-nums" />
+              </label>
+              <button type="button" data-action="remove-edit-event" data-idx="${idx}"
+                class="w-7 h-7 rounded bg-rose-600/20 hover:bg-rose-600/35 text-rose-400 font-black text-xs flex items-center justify-center">×</button>
+            </div>
+          `;
+
+          if (ev.type === 'goal') {
+            const scorerOptions = sortedSquad
+              .map(p => `<option value="${p.id}" ${p.id === ev.scorerId ? 'selected' : ''}>#${p.number} ${p.name} (${p.pos})</option>`)
+              .join('');
+            const assistOptions = [
+              `<option value="" ${!ev.assistId ? 'selected' : ''}>Không có kiến tạo</option>`,
+              ...sortedSquad.map(p => `<option value="${p.id}" ${p.id === ev.assistId ? 'selected' : ''}>#${p.number} ${p.name} (${p.pos})</option>`)
+            ].join('');
+
+            card.className = 'bg-slate-900 border border-emerald-500/35 rounded-lg p-2 space-y-1.5';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-1.5">
+                ${typeSwitcherHtml}
+                ${minuteAndDelHtml}
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label class="block text-[9px] font-bold text-emerald-300 mb-0.5">Người ghi bàn</label>
+                  <select data-edit-ev-idx="${idx}" data-edit-ev-field="scorerId"
+                    class="w-full h-7 px-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold text-[10px]">
+                    ${scorerOptions}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-sky-300 mb-0.5">Kiến tạo</label>
+                  <select data-edit-ev-idx="${idx}" data-edit-ev-field="assistId"
+                    class="w-full h-7 px-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold text-[10px]">
+                    ${assistOptions}
+                  </select>
+                </div>
+              </div>
+            `;
+          } else if (ev.type === 'conceded') {
+            card.className = 'bg-slate-900 border border-rose-500/35 rounded-lg p-2 flex items-center justify-between gap-1.5';
+            card.innerHTML = `
+              ${typeSwitcherHtml}
+              ${minuteAndDelHtml}
+            `;
+          } else if (ev.type === 'sub') {
+            const outOptions = sortedSquad
+              .map(p => `<option value="${p.id}" ${p.id === ev.outId ? 'selected' : ''}>#${p.number} ${p.name} (${p.pos})</option>`)
+              .join('');
+            const inOptions = sortedSquad
+              .map(p => `<option value="${p.id}" ${p.id === ev.inId ? 'selected' : ''}>#${p.number} ${p.name} (${p.pos})</option>`)
+              .join('');
+
+            card.className = 'bg-slate-900 border border-amber-400/35 rounded-lg p-2 space-y-1.5';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-1.5">
+                ${typeSwitcherHtml}
+                ${minuteAndDelHtml}
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label class="block text-[9px] font-bold text-rose-400 mb-0.5">Người ra (OUT)</label>
+                  <select data-edit-ev-idx="${idx}" data-edit-ev-field="outId"
+                    class="w-full h-7 px-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold text-[10px]">
+                    ${outOptions}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-emerald-400 mb-0.5">Người vào (IN)</label>
+                  <select data-edit-ev-idx="${idx}" data-edit-ev-field="inId"
+                    class="w-full h-7 px-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold text-[10px]">
+                    ${inOptions}
+                  </select>
+                </div>
+              </div>
+            `;
+          }
+
+          eventsList.appendChild(card);
+        });
+      }
+    }
+
+    function saveEditedHistoricalMatch() {
+      if (!editingMatchDraft) return;
+      const team = getActiveTeam();
+
+      if (editingMatchDraft.matchType === 'tournament' && !editingMatchDraft.tournamentId) {
+        showToast('Vui lòng chọn giải đấu cho trận đấu này!', 'warning');
+        return;
+      }
+
+      editingMatchDraft.events.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+      editingMatchDraft.scoreFor = editingMatchDraft.events.filter(e => e.type === 'goal').length;
+      editingMatchDraft.scoreAgainst = editingMatchDraft.events.filter(e => e.type === 'conceded').length;
+      const rep = computeMatchReport(editingMatchDraft, team.players);
+      editingMatchDraft.playerStats = rep.allPlayers;
+
+      const targetId = editingMatchDraft.id;
+      const idx = state.matches.findIndex(m => m.id === targetId);
+      if (idx !== -1) {
+        state.matches[idx] = JSON.parse(JSON.stringify(editingMatchDraft));
+      }
+
+      saveState();
+      closeModal('modal-edit-match');
+      renderHistoryTab();
+      renderDashboardTab();
+      if (activeDetailMatchId === targetId) {
+        openMatchDetailModal(targetId);
+      }
+      showToast('✅ Đã lưu thay đổi & cập nhật lại thống kê!', 'success');
+    }
+
+    // =========================================================================
+    // TAB 5: DASHBOARD (QUARTERLY FRIENDLY & TOURNAMENT ANALYTICS)
+    // =========================================================================
+    function populateDashboardTournaments(preferTourId = null) {
+      const team = getActiveTeam();
+      const yearVal = parseInt(document.getElementById('dash-tour-year').value, 10) || 2026;
+      const sel = document.getElementById('dash-tour-select');
+      const currentVal = preferTourId || sel.value;
+
+      const tours = state.tournaments.filter(t => t.teamId === team.id && Number(t.year) === yearVal);
+      sel.innerHTML = '';
+
+      if (tours.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = `-- Không có giải năm ${yearVal} --`;
+        sel.appendChild(opt);
+      } else {
+        tours.forEach(tr => {
+          const opt = document.createElement('option');
+          opt.value = tr.id;
+          opt.textContent = tr.name;
+          if (tr.id === currentVal) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    function getFilteredDashboardMatches() {
+      const team = getActiveTeam();
+      if (dashboardMode === 'friendly') {
+        const yearStr = document.getElementById('dash-friendly-year').value;
+        return state.matches.filter(m =>
+          m.teamId === team.id &&
+          m.matchType === 'friendly' &&
+          getYearFromDate(m.date) === yearStr &&
+          getQuarterFromDate(m.date) === dashboardQuarter
+        );
+      } else {
+        const tourId = document.getElementById('dash-tour-select').value;
+        if (!tourId) return [];
+        return state.matches.filter(m =>
+          m.teamId === team.id &&
+          m.matchType === 'tournament' &&
+          m.tournamentId === tourId
+        );
+      }
+    }
+
+    function aggregatePlayerMetrics(team, matchesList) {
+      const map = new Map();
+      team.players.forEach(p => {
+        map.set(p.id, {
+          id: p.id,
+          number: p.number,
+          name: p.name,
+          pos: p.pos,
+          apps: 0,
+          starts: 0,
+          subIns: 0,
+          totalMins: 0,
+          starterMins: 0,
+          subMins: 0,
+          goals: 0,
+          assists: 0
+        });
+      });
+
+      matchesList.forEach(m => {
+        const rep = computeMatchReport(m, team.players);
+        rep.starters.forEach(s => {
+          const rec = map.get(s.playerId);
+          if (!rec) return;
+          rec.apps += 1;
+          rec.starts += 1;
+          rec.starterMins += s.minutes;
+          rec.totalMins += s.minutes;
+          rec.goals += s.goals;
+          rec.assists += s.assists;
+        });
+
+        rep.subs.forEach(sub => {
+          const rec = map.get(sub.playerId);
+          if (!rec) return;
+          rec.apps += 1;
+          rec.subIns += 1;
+          rec.subMins += sub.minutes;
+          rec.totalMins += sub.minutes;
+          rec.goals += sub.goals;
+          rec.assists += sub.assists;
+        });
+      });
+
+      return Array.from(map.values());
+    }
+
+    function renderDashboardTab() {
+      const team = getActiveTeam();
+      document.getElementById('dash-team-badge').textContent = team.name;
+
+      const btnFriendly = document.getElementById('dash-mode-friendly');
+      const btnTour = document.getElementById('dash-mode-tournament');
+      const boxFriendly = document.getElementById('dash-filter-friendly-box');
+      const boxTour = document.getElementById('dash-filter-tournament-box');
+
+      if (dashboardMode === 'friendly') {
+        btnFriendly.className = 'h-8 rounded-md text-[11px] font-black transition bg-emerald-500 text-slate-950 shadow';
+        btnTour.className = 'h-8 rounded-md text-[11px] font-extrabold transition text-slate-400 hover:text-white';
+        boxFriendly.classList.remove('hidden');
+        boxTour.classList.add('hidden');
+
+        [1, 2, 3, 4].forEach(q => {
+          const qBtn = document.getElementById(`dash-q-${q}`);
+          qBtn.className = (dashboardQuarter === q)
+            ? 'h-9 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center leading-tight bg-emerald-500 text-slate-950 shadow'
+            : 'h-9 rounded-lg text-[11px] font-extrabold transition flex flex-col items-center justify-center leading-tight bg-slate-900 border border-slate-700 text-slate-300 hover:text-white';
+        });
+      } else {
+        btnTour.className = 'h-8 rounded-md text-[11px] font-black transition bg-amber-400 text-slate-950 shadow';
+        btnFriendly.className = 'h-8 rounded-md text-[11px] font-extrabold transition text-slate-400 hover:text-white';
+        boxTour.classList.remove('hidden');
+        boxFriendly.classList.add('hidden');
+        populateDashboardTournaments();
+      }
+
+      const filteredMatches = getFilteredDashboardMatches();
+
+      let w = 0, d = 0, l = 0, gf = 0, ga = 0;
+      filteredMatches.forEach(m => {
+        gf += m.scoreFor;
+        ga += m.scoreAgainst;
+        if (m.scoreFor > m.scoreAgainst) w++;
+        else if (m.scoreFor === m.scoreAgainst) d++;
+        else l++;
+      });
+
+      const metrics = aggregatePlayerMetrics(team, filteredMatches);
+      const totalSquadMins = metrics.reduce((sum, p) => sum + p.totalMins, 0);
+
+      document.getElementById('dash-kpi-matches').textContent = filteredMatches.length;
+      document.getElementById('dash-kpi-wdl').textContent = `${w}T - ${d}H - ${l}B`;
+      document.getElementById('dash-kpi-goals').textContent = `${gf} / ${ga}`;
+      document.getElementById('dash-kpi-total-mins').textContent = `${totalSquadMins.toLocaleString('vi-VN')}'`;
+
+      // Top 5 Ghi bàn & Kiến tạo (G/A)
+      const topGABox = document.getElementById('dash-top-ga');
+      const topGA = [...metrics]
+        .filter(p => (p.goals + p.assists) > 0)
+        .sort((a, b) => (b.goals + b.assists) - (a.goals + a.assists) || b.goals - a.goals)
+        .slice(0, 5);
+
+      if (topGA.length === 0) {
+        topGABox.innerHTML = '<p class="text-[10px] text-slate-500 text-center py-2.5">Chưa có bàn thắng / kiến tạo trong mục đã chọn.</p>';
+      } else {
+        topGABox.innerHTML = topGA.map((p, idx) => `
+          <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700/70 px-2.5 py-1.5 rounded-lg text-[11px]">
+            <div class="flex items-center gap-1.5 font-extrabold text-white min-w-0 pr-2">
+              <span class="w-4 h-4 rounded bg-emerald-500/20 text-emerald-400 text-[9px] flex items-center justify-center font-black shrink-0">${idx + 1}</span>
+              <span class="truncate">#${p.number} ${p.name}</span>
+            </div>
+            <div class="flex items-center gap-1 tabular-nums shrink-0 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-black">${p.goals} G</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 font-black">${p.assists} A</span>
+              <span class="font-black text-amber-400 ml-0.5">= ${p.goals + p.assists}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Sortable Full-Squad 8-Metric Table
+      const sortKeys = ['name', 'pos', 'apps', 'starts', 'subIns', 'totalMins', 'starterMins', 'subMins', 'goals', 'assists'];
+      sortKeys.forEach(k => {
+        const ind = document.getElementById(`sort-ind-${k}`);
+        if (ind) ind.textContent = (dashboardSort.key === k) ? (dashboardSort.asc ? '▲' : '▼') : '';
+      });
+
+      const sortedMetrics = [...metrics].sort((a, b) => {
+        const k = dashboardSort.key;
+        if (k === 'name' || k === 'pos') {
+          return dashboardSort.asc ? a[k].localeCompare(b[k]) : b[k].localeCompare(a[k]);
+        }
+        const diff = (a[k] || 0) - (b[k] || 0);
+        return dashboardSort.asc ? diff : -diff;
+      });
+
+      const tbody = document.getElementById('dash-stats-tbody');
+      if (sortedMetrics.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-slate-500 text-[10px]">Chưa có cầu thủ trong danh sách đội.</td></tr>';
+      } else {
+        tbody.innerHTML = sortedMetrics.map(p => `
+          <tr class="${p.apps > 0 ? 'bg-slate-800/35' : 'opacity-45'}">
+            <td class="py-1.5 px-2 font-extrabold text-white sticky left-0 bg-slate-900/95 border-r border-slate-800 whitespace-nowrap">
+              <span class="text-slate-400 font-mono mr-1">#${p.number}</span>${p.name}
+            </td>
+            <td class="py-1.5 px-1.5 text-center font-bold text-slate-400">${p.pos}</td>
+            <td class="py-1.5 px-1.5 text-center font-black text-white tabular-nums">${p.apps}</td>
+            <td class="py-1.5 px-1.5 text-center font-bold text-emerald-400 tabular-nums">${p.starts}</td>
+            <td class="py-1.5 px-1.5 text-center font-bold text-amber-300 tabular-nums">${p.subIns}</td>
+            <td class="py-1.5 px-1.5 text-center font-black text-amber-400 tabular-nums">${p.totalMins}'</td>
+            <td class="py-1.5 px-1.5 text-center font-bold text-emerald-300 tabular-nums">${p.starterMins}'</td>
+            <td class="py-1.5 px-1.5 text-center font-semibold text-slate-300 tabular-nums">${p.subMins}'</td>
+            <td class="py-1.5 px-1.5 text-center font-black text-emerald-400 tabular-nums">${p.goals}</td>
+            <td class="py-1.5 px-2 text-center font-black text-sky-400 tabular-nums">${p.assists}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function exportDashboardCSV() {
+      const team = getActiveTeam();
+      const filteredMatches = getFilteredDashboardMatches();
+      const metrics = aggregatePlayerMetrics(team, filteredMatches).sort((a, b) => b.totalMins - a.totalMins);
+
+      let scopeLabel = '';
+      let slugPart = '';
+      if (dashboardMode === 'friendly') {
+        const y = document.getElementById('dash-friendly-year').value;
+        scopeLabel = `Giao huu - Quy ${dashboardQuarter}/${y}`;
+        slugPart = `GiaoHuu_Q${dashboardQuarter}_${y}`;
+      } else {
+        const tourId = document.getElementById('dash-tour-select').value;
+        const tr = getTournament(tourId);
+        scopeLabel = `Giai dau: ${tr ? tr.name : 'Chua chon'}`;
+        slugPart = `GiaiDau_${slugify(tr ? tr.name : 'Export')}`;
+      }
+
+      const csvRows = [
+        ['BAO CAO TONG HOP THONG KE DOI BONG', `Doi: ${team.name}`, scopeLabel, `So tran: ${filteredMatches.length}`],
+        [],
+        ['So ao', 'Cau thu', 'Vi tri', 'Tran', 'Chinh', 'Du bi', 'Tong phut', 'Phut chinh', 'Phut du bi', 'Ban thang (G)', 'Kien tao (A)']
+      ];
+
+      metrics.forEach(p => {
+        csvRows.push([
+          p.number,
+          p.name,
+          p.pos,
+          p.apps,
+          p.starts,
+          p.subIns,
+          p.totalMins,
+          p.starterMins,
+          p.subMins,
+          p.goals,
+          p.assists
+        ]);
+      });
+
+      const csvStr = '\uFEFF' + csvRows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadBlob(csvStr, `TongHop_${slugify(team.name)}_${slugPart}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Đã xuất file CSV / Excel tổng hợp!', 'success');
+    }
+
+    // --- UTILITIES ---
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function slugify(str) {
+      return (str || 'Data')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    // =========================================================================
+    // CENTRALIZED EVENT DELEGATION (NO INLINE ONCLICK / ONCHANGE / ONINPUT)
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (!actionEl) return;
+
+      const action = actionEl.dataset.action;
+
+      switch (action) {
+        case 'switch-tab':
+          switchTab(actionEl.dataset.tab);
+          break;
+        case 'open-add-team':
+          document.getElementById('new-team-name').value = '';
+          document.getElementById('modal-add-team').classList.remove('hidden');
+          setTimeout(() => document.getElementById('new-team-name').focus(), 60);
+          break;
+        case 'create-team':
+          createNewTeam();
+          break;
+        case 'open-manage-team': {
+          const team = getActiveTeam();
+          document.getElementById('rename-team-input').value = team.name;
+          document.getElementById('modal-manage-team').classList.remove('hidden');
+          break;
+        }
+        case 'rename-team':
+          renameActiveTeam();
+          break;
+        case 'delete-team':
+          deleteActiveTeam();
+          break;
+        case 'open-backup-modal':
+          document.getElementById('modal-backup').classList.remove('hidden');
+          break;
+        case 'export-backup-json':
+          exportBackupJSON();
+          break;
+        case 'close-modal':
+          closeModal(actionEl.dataset.modal);
+          break;
+        case 'confirm-ok': {
+          const fn = pendingConfirmAction;
+          closeModal('modal-confirm');
+          if (typeof fn === 'function') fn();
+          break;
+        }
+        case 'confirm-reset-match':
+          confirmResetActiveMatch();
+          break;
+        case 'set-match-type': {
+          const type = actionEl.dataset.type;
+          state.activeMatch.matchType = type;
+          if (type === 'tournament') {
+            const team = getActiveTeam();
+            const teamTours = state.tournaments.filter(t => t.teamId === team.id);
+            if (!state.activeMatch.tournamentId && teamTours.length > 0) {
+              state.activeMatch.tournamentId = teamTours[0].id;
+            }
+          }
+          saveState();
+          renderMatchTypeUI();
+          break;
+        }
+        case 'open-add-tournament':
+          openAddTournamentModal(actionEl.dataset.context || 'lineup');
+          break;
+        case 'create-tournament':
+          createNewTournament();
+          break;
+        case 'delete-tournament':
+          handleDeleteTournament(actionEl.dataset.context || 'lineup');
+          break;
+        case 'set-duration':
+          state.activeMatch.halfDuration = Number(actionEl.dataset.dur) || 45;
+          saveState();
+          renderDurationButtons();
+          break;
+        case 'open-slot-picker':
+          openSlotPicker(Number(actionEl.dataset.slot), actionEl.dataset.pos);
+          break;
+        case 'clear-slot':
+          if (editingSlotIndex !== null && state.activeMatch.starters[editingSlotIndex]) {
+            state.activeMatch.starters[editingSlotIndex].playerId = null;
+            syncStartingSlotsToPitchIfNoSubs();
+            saveState();
+            renderLineupTab();
+          }
+          closeModal('modal-slot-picker');
+          break;
+        case 'pick-slot-player': {
+          const pid = actionEl.dataset.playerId;
+          const am = state.activeMatch;
+          if (editingSlotIndex !== null && am.starters[editingSlotIndex]) {
+            const existingIdx = am.starters.findIndex(s => s.playerId === pid);
+            if (existingIdx !== -1) {
+              am.starters[existingIdx].playerId = am.starters[editingSlotIndex].playerId;
+            }
+            am.starters[editingSlotIndex].playerId = pid;
+            syncStartingSlotsToPitchIfNoSubs();
+            saveState();
+            renderLineupTab();
+          }
+          closeModal('modal-slot-picker');
+          break;
+        }
+        case 'auto-fill-xi':
+          autoFillStartingXI();
+          break;
+        case 'clear-xi':
+          clearStartingXI();
+          break;
+        case 'open-roster-modal':
+          openManageRosterModal();
+          break;
+        case 'save-roster-player':
+          saveRosterPlayer();
+          break;
+        case 'cancel-roster-edit':
+          resetRosterForm();
+          break;
+        case 'edit-roster-player':
+          editRosterPlayer(actionEl.dataset.id);
+          break;
+        case 'delete-roster-player':
+          deleteRosterPlayer(actionEl.dataset.id);
+          break;
+        case 'start-match-live': {
+          const count = state.activeMatch.starters.filter(s => s && s.playerId).length;
+          if (count === 0) {
+            showToast('Vui lòng chọn ít nhất 1 cầu thủ đá chính!', 'warning');
+            return;
+          }
+          syncStartingSlotsToPitchIfNoSubs();
+          saveState();
+          switchTab('live');
+          break;
+        }
+        // Tab 2: Live Match Controls
+        case 'set-half':
+          setLiveHalf(actionEl.dataset.half);
+          break;
+        case 'adjust-seconds':
+          adjustLiveSeconds(Number(actionEl.dataset.delta) || 0);
+          break;
+        case 'toggle-timer':
+          toggleLiveTimer();
+          break;
+        case 'open-goal-modal':
+          openGoalModal();
+          break;
+        case 'nudge-minute': {
+          const inp = document.getElementById(actionEl.dataset.target);
+          if (inp) {
+            inp.value = Math.max(1, (parseInt(inp.value, 10) || 1) + (Number(actionEl.dataset.delta) || 0));
+          }
+          break;
+        }
+        case 'goal-back-step1':
+          renderGoalStep1();
+          break;
+        case 'pick-goal-scorer':
+          renderGoalStep2(actionEl.dataset.playerId);
+          break;
+        case 'pick-goal-assist':
+          finalizeGoalFor(actionEl.dataset.playerId);
+          break;
+        case 'finalize-goal-no-assist':
+          finalizeGoalFor(null);
+          break;
+        case 'log-conceded':
+          logConcededOneTap();
+          break;
+        case 'open-sub-modal':
+          openSubModal();
+          break;
+        case 'pick-sub-out':
+          tempSubOutId = actionEl.dataset.playerId;
+          renderSubModalColumns();
+          break;
+        case 'pick-sub-in':
+          tempSubInId = actionEl.dataset.playerId;
+          renderSubModalColumns();
+          break;
+        case 'confirm-sub':
+          confirmSubstitution();
+          break;
+        case 'toggle-timeline-order':
+          timelineNewestFirst = !timelineNewestFirst;
+          renderLiveTimeline();
+          break;
+        case 'undo-live-event':
+          undoLiveEvent(actionEl.dataset.id);
+          break;
+        // Tab 3: Report Actions
+        case 'save-match-archive':
+          saveActiveMatchToArchive();
+          break;
+        case 'copy-zalo-current':
+          copyZaloReport(null);
+          break;
+        case 'export-csv-current':
+          exportSingleMatchCSV(null);
+          break;
+        // Tab 4: History & Detail & Editor
+        case 'set-history-filter':
+          historyFilter = actionEl.dataset.filter;
+          renderHistoryTab();
+          break;
+        case 'open-match-detail':
+          openMatchDetailModal(actionEl.dataset.id);
+          break;
+        case 'open-edit-match-from-detail':
+          if (activeDetailMatchId) openEditHistoricalMatchModal(activeDetailMatchId);
+          break;
+        case 'detail-copy-zalo': {
+          const m = state.matches.find(item => item.id === activeDetailMatchId);
+          if (m) copyZaloReport(m);
+          break;
+        }
+        case 'detail-export-csv': {
+          const m = state.matches.find(item => item.id === activeDetailMatchId);
+          if (m) exportSingleMatchCSV(m);
+          break;
+        }
+        case 'detail-delete-match': {
+          const targetId = activeDetailMatchId;
+          if (!targetId) return;
+          closeModal('modal-match-detail');
+          openConfirm(
+            'Xóa trận đấu này?',
+            'Dữ liệu của trận đấu sẽ bị xóa khỏi Lịch sử và Dashboard tổng hợp.',
+            () => {
+              state.matches = state.matches.filter(m => m.id !== targetId);
+              saveState();
+              renderTeamHeader();
+              renderHistoryTab();
+              showToast('Đã xóa trận đấu', 'info');
+            }
+          );
+          break;
+        }
+        case 'set-edit-type':
+          if (editingMatchDraft) {
+            editingMatchDraft.matchType = actionEl.dataset.type;
+            if (editingMatchDraft.matchType === 'tournament') {
+              const team = getActiveTeam();
+              const teamTours = state.tournaments.filter(t => t.teamId === team.id);
+              if (!editingMatchDraft.tournamentId && teamTours.length > 0) {
+                editingMatchDraft.tournamentId = teamTours[0].id;
+              }
+            } else {
+              editingMatchDraft.tournamentId = null;
+            }
+            renderEditMatchModal();
+          }
+          break;
+        case 'set-edit-dur':
+          if (editingMatchDraft) {
+            editingMatchDraft.halfDuration = Number(actionEl.dataset.dur) || 45;
+            renderEditMatchModal();
+          }
+          break;
+        case 'toggle-edit-starters': {
+          const body = document.getElementById('edit-starters-body');
+          const label = document.getElementById('edit-starters-toggle-label');
+          if (body.classList.contains('hidden')) {
+            body.classList.remove('hidden');
+            label.textContent = 'Thu gọn ▲';
+          } else {
+            body.classList.add('hidden');
+            label.textContent = 'Mở rộng ▼';
+          }
+          break;
+        }
+        case 'add-edit-event':
+          addEventToEditDraft(actionEl.dataset.evtype);
+          break;
+        case 'remove-edit-event':
+          if (editingMatchDraft) {
+            editingMatchDraft.events.splice(Number(actionEl.dataset.idx), 1);
+            renderEditMatchModal();
+          }
+          break;
+        case 'save-edited-match':
+          saveEditedHistoricalMatch();
+          break;
+        // Tab 5: Dashboard
+        case 'set-dash-mode':
+          dashboardMode = actionEl.dataset.mode;
+          renderDashboardTab();
+          break;
+        case 'set-dash-quarter':
+          dashboardQuarter = Number(actionEl.dataset.q) || 1;
+          renderDashboardTab();
+          break;
+        case 'sort-dash': {
+          const k = actionEl.dataset.key;
+          if (dashboardSort.key === k) {
+            dashboardSort.asc = !dashboardSort.asc;
+          } else {
+            dashboardSort.key = k;
+            dashboardSort.asc = (k === 'name' || k === 'pos');
+          }
+          renderDashboardTab();
+          break;
+        }
+        case 'export-dash-csv':
+          exportDashboardCSV();
+          break;
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const target = e.target;
+
+      if (target.id === 'team-switcher-select') {
+        switchActiveTeam(target.value);
+        return;
+      }
+
+      if (target.id === 'select-formation') {
+        changeFormation(target.value);
+        return;
+      }
+
+      if (target.id === 'input-restore-json') {
+        handleRestoreJSONFile(target.files[0]);
+        target.value = '';
+        return;
+      }
+
+      if (target.dataset.action === 'toggle-goal-full-squad') {
+        if (tempScorerId) renderGoalStep2(tempScorerId);
+        else renderGoalStep1();
+        return;
+      }
+
+      if (target.dataset.action === 'dash-filter-change') {
+        renderDashboardTab();
+        return;
+      }
+
+      if (target.dataset.action === 'dash-tour-year-change') {
+        populateDashboardTournaments();
+        renderDashboardTab();
+        return;
+      }
+
+      if (target.dataset.field) {
+        state.activeMatch[target.dataset.field] = target.value;
+        saveState();
+        return;
+      }
+
+      if (target.dataset.editField && editingMatchDraft) {
+        editingMatchDraft[target.dataset.editField] = target.value;
+        return;
+      }
+
+      if (target.dataset.editStarterIdx !== undefined && editingMatchDraft) {
+        const idx = Number(target.dataset.editStarterIdx);
+        if (editingMatchDraft.starters[idx]) {
+          editingMatchDraft.starters[idx].playerId = target.value || null;
+        }
+        return;
+      }
+
+      if (target.dataset.editEvIdx !== undefined && editingMatchDraft) {
+        const idx = Number(target.dataset.editEvIdx);
+        const field = target.dataset.editEvField;
+        const ev = editingMatchDraft.events[idx];
+        if (!ev) return;
+
+        if (field === 'type') {
+          changeEditDraftEventType(idx, target.value);
+        } else if (field === 'minute') {
+          ev.minute = Math.max(1, parseInt(target.value, 10) || 1);
+        } else if (field === 'assistId') {
+          ev.assistId = target.value === '' ? null : target.value;
+        } else {
+          ev[field] = target.value;
+        }
+        updateEditDraftLiveScoreBadge();
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const target = e.target;
+      if (target.dataset.field === 'opponent') {
+        state.activeMatch.opponent = target.value;
+        saveState();
+      } else if (target.dataset.editField === 'opponent' && editingMatchDraft) {
+        editingMatchDraft.opponent = target.value;
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
