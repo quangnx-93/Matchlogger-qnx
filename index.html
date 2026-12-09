@@ -3032,7 +3032,7 @@
     function exportSingleMatchCSV(matchObj = null) {
       const team = getActiveTeam();
       const target = matchObj || state.activeMatch;
-      const events = target.events || [];
+      const events = [...(target.events || [])].sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
       const goalsFor = events.filter(e => e.type === 'goal').length;
       const goalsAgainst = events.filter(e => e.type === 'conceded').length;
       const reportData = computeMatchReport(target, team.players);
@@ -3042,22 +3042,122 @@
         : `Giao huu Q${getQuarterFromDate(target.date)}/${getYearFromDate(target.date)}`;
 
       const csvRows = [
-        ['BAO CAO TRAN DAU', `${team.name} vs ${target.opponent}`, `Ty so: ${goalsFor}-${goalsAgainst}`, `Ngay: ${target.date}`, typeLabel],
+        ['THONG TIN TRAN DAU', `${team.name} vs ${target.opponent || 'Doi thu'}`, `Ty so: ${goalsFor}-${goalsAgainst}`, `Ngay: ${target.date || ''}`, typeLabel],
         [],
-        ['So ao', 'Cau thu', 'Vi tri', 'Vai tro', 'So phut', 'Ban thang (G)', 'Kien tao (A)', 'Phut vao', 'Phut ra']
+        ['LICH SU BAN THANG & BAN THUA'],
+        ['Phut', 'Loai su kien', 'Cau thu ghi ban', 'Cau thu kien tao', 'Ty so']
       ];
 
-      reportData.allPlayers.forEach(r => {
+      let runFor = 0;
+      let runAgainst = 0;
+      const goalEvents = events.filter(e => e.type === 'goal' || e.type === 'conceded');
+
+      if (goalEvents.length === 0) {
+        csvRows.push(['-', 'Khong co ban thang / ban thua', '', '', '0-0']);
+      } else {
+        goalEvents.forEach(ev => {
+          if (ev.type === 'goal') {
+            runFor += 1;
+            const scorer = getPlayer(ev.scorerId, team);
+            const assister = ev.assistId ? getPlayer(ev.assistId, team) : null;
+            csvRows.push([
+              `${ev.minute}'`,
+              'Ban thang',
+              scorer ? `#${scorer.number} ${scorer.name}` : 'Cau thu',
+              assister ? `#${assister.number} ${assister.name}` : 'Khong co',
+              `${runFor}-${runAgainst}`
+            ]);
+          } else {
+            runAgainst += 1;
+            csvRows.push([
+              `${ev.minute}'`,
+              'Ban thua',
+              target.opponent || 'Doi thu',
+              '',
+              `${runFor}-${runAgainst}`
+            ]);
+          }
+        });
+      }
+
+      csvRows.push([]);
+      csvRows.push(['THONG TIN CAU THU VAO SAN (DA CHINH & THAY NGUOI)']);
+      csvRows.push([
+        'VT',
+        'So ao (Chinh)', 'Cau thu da chinh', 'Phut ra', 'So phut (Chinh)', 'Ban thang (G)', 'Kien tao (A)',
+        'Phut vao', 'So ao (Vao)', 'Cau thu thay vao', 'So phut (Vao)', 'Ban thang (Vao)', 'Kien tao (Vao)'
+      ]);
+
+      // Ghép cặp cầu thủ thay vào với cầu thủ đá chính tương ứng theo chuỗi thay người
+      const subEvents = events.filter(e => e.type === 'sub');
+      const playerMap = new Map(reportData.allPlayers.map(r => [r.playerId, r]));
+      const activeStarters = reportData.starters.map(s => ({
+        starter: s,
+        currentOnPitchId: s.playerId,
+        subIns: []
+      }));
+
+      const pairedSubIds = new Set();
+
+      subEvents.forEach(ev => {
+        const subPlayer = playerMap.get(ev.inId);
+        if (!subPlayer) return;
+        const slot = activeStarters.find(st => st.currentOnPitchId === ev.outId);
+        if (slot) {
+          slot.subIns.push({ ev, player: subPlayer });
+          slot.currentOnPitchId = ev.inId;
+          pairedSubIds.add(ev.inId);
+        }
+      });
+
+      // Các cầu thủ vào sân nhưng chưa ghép được (nếu có dữ liệu cũ lệch) vẫn được giữ lại
+      const unpairedSubs = reportData.subs.filter(s => !pairedSubIds.has(s.playerId));
+
+      activeStarters.forEach(item => {
+        const st = item.starter;
+        if (item.subIns.length === 0) {
+          csvRows.push([
+            st.posGroup,
+            st.number,
+            st.name,
+            st.outMinute !== null ? `${st.outMinute}'` : 'Het tran',
+            st.minutes,
+            st.goals,
+            st.assists,
+            '', '', '', '', '', ''
+          ]);
+        } else {
+          item.subIns.forEach((subItem, idx) => {
+            const sub = subItem.player;
+            csvRows.push([
+              idx === 0 ? st.posGroup : '',
+              idx === 0 ? st.number : '',
+              idx === 0 ? st.name : `(Tiep theo #${st.number} ${st.name})`,
+              idx === 0 ? (st.outMinute !== null ? `${st.outMinute}'` : '') : '',
+              idx === 0 ? st.minutes : '',
+              idx === 0 ? st.goals : '',
+              idx === 0 ? st.assists : '',
+              `${subItem.ev.minute}'`,
+              sub.number,
+              sub.name,
+              sub.minutes,
+              sub.goals,
+              sub.assists
+            ]);
+          });
+        }
+      });
+
+      unpairedSubs.forEach(sub => {
         csvRows.push([
-          r.number,
-          r.name,
-          r.posGroup,
-          r.role === 'starter' ? 'Da chinh' : (r.role === 'sub' ? `Vao ${r.inMinute}'` : 'Du bi'),
-          r.minutes,
-          r.goals,
-          r.assists,
-          r.inMinute !== null ? r.inMinute : '',
-          r.outMinute !== null ? r.outMinute : ''
+          sub.posGroup,
+          '', '', '', '', '', '',
+          sub.inMinute !== null ? `${sub.inMinute}'` : '',
+          sub.number,
+          sub.name,
+          sub.minutes,
+          sub.goals,
+          sub.assists
         ]);
       });
 
