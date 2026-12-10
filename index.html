@@ -10,6 +10,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MatchLogger" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -117,12 +122,8 @@
           </svg>
         </button>
 
-        <!-- 3. Far-Right JSON Data Button (Export & Import .json) -->
-        <button type="button" data-action="open-json-modal" title="Dữ liệu JSON" aria-label="Dữ liệu JSON"
-          class="h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-sky-400 border border-slate-700 font-extrabold text-[11px] flex items-center gap-1 shrink-0">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <!-- 3. Far-Right Cloud Sync & JSON Data Button -->
-        <button type="button" data-action="open-json-modal" title="Đồng bộ Đám mây & JSON" aria-label="Đồng bộ Đám mây & JSON"
+        <button type="button" data-action="open-json-modal" title="Đồng bộ Đám mây & Dữ liệu JSON" aria-label="Đồng bộ Đám mây & Dữ liệu JSON"
           class="h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-sky-400 border border-slate-700 font-extrabold text-[11px] flex items-center gap-1.5 shrink-0">
           <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="cloud-sync-label">Cloud</span>
@@ -1035,21 +1036,6 @@
     </div>
   </div>
 
-  <!-- 6C. JSON DATA SYNC MODAL (FAR-RIGHT JSON BUTTON) -->
-  <div id="modal-json" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start lg:items-center justify-center pt-4 lg:pt-0 px-3">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <div>
-          <h3 class="text-xs font-black text-white">Dữ liệu JSON</h3>
-          <p class="text-[10px] text-slate-400">Sao lưu hoặc khôi phục toàn bộ dữ liệu ứng dụng</p>
-        </div>
-        <button type="button" data-action="close-modal" data-modal="modal-json"
-          class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
-      </div>
-
-      <div class="space-y-2">
-        <button type="button" data-action="export-json"
-          class="w-full h-10 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow">
   <!-- 6C. CLOUD SYNC & JSON DATA MODAL -->
   <div id="modal-json" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start lg:items-center justify-center pt-4 lg:pt-0 px-3">
     <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-3.5 space-y-3 shadow-2xl max-h-[86dvh] overflow-y-auto">
@@ -1082,6 +1068,147 @@
             class="h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-bold text-[11px]">
             Đẩy dữ liệu lên
           </button>
+        </div>
+      </div>
+
+      <!-- Khung Sao lưu & Khôi phục JSON -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase text-amber-400">2. Sao lưu & Khôi phục file JSON</span>
+          <span class="text-[9px] text-slate-400">Tự đẩy lên Cloud khi nhập</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="export-json"
+            class="h-9 rounded-lg bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 font-black text-[11px] flex items-center justify-center gap-1.5 shadow">
+            <span>⬇️ Xuất file JSON</span>
+          </button>
+          <label class="h-9 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-black text-[11px] flex items-center justify-center gap-1.5 shadow cursor-pointer select-none">
+            <span>⬆️ Nhập file JSON</span>
+            <input type="file" id="import-json-file-input" accept=".json,application/json" data-action="import-json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. MATCH DETAIL POPUP MODAL (TAPPED FROM HISTORY CARD) -->
+  <div id="modal-match-detail" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start lg:items-center justify-center pt-2 lg:pt-0 px-2">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[84dvh] flex flex-col shadow-2xl">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="detail-modal-title" class="text-xs font-black text-white truncate">Chi tiết trận đấu</h3>
+          <p id="detail-modal-subtitle" class="text-[10px] text-slate-400 font-semibold mt-0.5"></p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-match-detail"
+          class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center shrink-0">×</button>
+      </div>
+
+      <div id="detail-modal-body" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+
+      <div class="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-800 shrink-0">
+        <button type="button" data-action="open-edit-match"
+          class="h-8 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px]">
+          ✎ Chỉnh sửa
+        </button>
+        <button type="button" data-action="detail-copy-zalo"
+          class="h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 font-extrabold text-[10px]">
+          📋 Zalo
+        </button>
+        <button type="button" data-action="detail-export-csv"
+          class="h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-400 font-extrabold text-[10px]">
+          📥 Excel
+        </button>
+        <button type="button" data-action="detail-delete-match"
+          class="h-8 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-400 font-extrabold text-[10px]">
+          🗑 Xóa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. HISTORICAL MATCH EDITOR MODAL -->
+  <div id="modal-edit-match" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-start lg:items-center justify-center pt-2 lg:pt-0 px-2">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-3 space-y-2.5 max-h-[86dvh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 shrink-0">
+        <div>
+          <h3 class="text-xs font-black text-amber-400">✎ Chỉnh sửa trận đấu đã lưu</h3>
+          <p id="edit-match-live-score" class="text-[10px] font-bold text-slate-300">Tỷ số: 0 - 0</p>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-edit-match"
+          class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Đối thủ</label>
+              <input type="text" id="edit-match-opponent" data-action="edit-draft-opponent"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-xs" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">Ngày thi đấu</label>
+              <input type="date" id="edit-match-date" data-action="edit-draft-date"
+                class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
+            <button type="button" id="edit-type-friendly" data-action="edit-draft-type" data-type="friendly"
+              class="h-7 rounded-md text-[11px] font-black transition">Giao hữu</button>
+            <button type="button" id="edit-type-tournament" data-action="edit-draft-type" data-type="tournament"
+              class="h-7 rounded-md text-[11px] font-black transition">Giải đấu</button>
+          </div>
+
+          <div id="edit-tour-select-wrap" class="hidden">
+            <label class="block text-[9px] font-bold text-amber-300 mb-0.5">Chọn giải đấu</label>
+            <select id="edit-match-tournament" data-action="edit-draft-tournament"
+              class="w-full h-8 px-2 rounded-lg bg-slate-900 border border-amber-500/40 text-white font-bold text-[11px]">
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-1">Thời lượng 1 hiệp</label>
+            <div class="grid grid-cols-4 gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+              <button type="button" id="edit-dur-45" data-action="edit-draft-dur" data-dur="45" class="h-7 rounded-md text-[11px] font-black">45'</button>
+              <button type="button" id="edit-dur-40" data-action="edit-draft-dur" data-dur="40" class="h-7 rounded-md text-[11px] font-black">40'</button>
+              <button type="button" id="edit-dur-35" data-action="edit-draft-dur" data-dur="35" class="h-7 rounded-md text-[11px] font-black">35'</button>
+              <button type="button" id="edit-dur-30" data-action="edit-draft-dur" data-dur="30" class="h-7 rounded-md text-[11px] font-black">30'</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <button type="button" data-action="toggle-edit-starters"
+            class="w-full flex items-center justify-between text-left">
+            <span class="text-[10px] font-extrabold uppercase text-emerald-400">Đội hình xuất phát (11 vị trí)</span>
+            <span id="edit-starters-toggle-label" class="text-[10px] font-bold text-slate-400">Mở rộng ▼</span>
+          </button>
+          <div id="edit-starters-body" class="hidden space-y-1.5 pt-1 border-t border-slate-800"></div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase text-sky-400">Diễn biến trận đấu</span>
+            <span id="edit-events-count-badge" class="text-[10px] font-bold text-slate-400">0 sự kiện</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-action="edit-add-event" data-evtype="goal"
+              class="h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black text-[10px]">
+              + Bàn thắng
+            </button>
+            <button type="button" data-action="edit-add-event" data-evtype="conceded"
+              class="h-7 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-black text-[10px]">
+              + Bàn thua
+            </button>
+            <button type="button" data-action="edit-add-event" data-evtype="sub"
+              class="h-7 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-[10px]">
+              + Thay người
+            </button>
+          </div>
+
+          <div id="edit-events-list" class="space-y-1.5"></div>
         </div>
       </div>
 
@@ -1124,12 +1251,12 @@
     // DÁN THÔNG SỐ FIREBASE CONFIG CỦA QUANGNX HUB VÀO ĐÂY (1 LẦN DUY NHẤT)
     // =========================================================================
     const QUANGNX_HUB_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDJm9-t-9bs5AKVA_0psJanNdZL7M7M_qM",
-      authDomain: "quangnx-hub.firebaseapp.com",
-      projectId: "quangnx-hub",
-      storageBucket: "quangnx-hub.firebasestorage.app",
-      messagingSenderId: "291842426314",
-      appId: "1:291842426314:web:bea30a9e6f12ce3270bb33",
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
 
     const DEFAULT_APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'quangnx-hub-matchlogger';
@@ -2021,7 +2148,7 @@
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!parsed || !Array.isArray(parsed.teams) || parsed.teams.length === 0) {
@@ -2029,11 +2156,14 @@
           }
           pauseLiveTimer();
           state = parsed;
-          saveState();
+          if (!state.activeMatch) {
+            resetActiveMatchForTeam(getActiveTeam());
+          }
           closeModal('modal-json');
           renderTeamHeader();
           switchTab(state.activeTab || 'lineup');
-          showToast('Đã khôi phục dữ liệu thành công!', 'success');
+          await pushStateToCloud(true);
+          showToast('Đã khôi phục dữ liệu & đẩy lên Cloud thành công!', 'success');
         } catch (err) {
           showToast('File JSON không hợp lệ!', 'danger');
         }
@@ -4610,6 +4740,13 @@
         renderLiveClockUI();
       }
     });
+
+    // Đăng ký Service Worker cho PWA trên GitHub Pages
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', initApp);
