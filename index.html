@@ -491,7 +491,7 @@
                 </button>
 
                 <button type="button" id="btn-delete-tactical-preset" data-action="delete-tactical-preset" title="Xóa Preset đang chọn"
-                  class="hidden h-7 px-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 active:scale-95 text-rose-400 border border-rose-500/40 font-extrabold text-[10.5px] flex items-center justify-center transition">
+                  class="hidden h-7 px-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 active:scale-95 text-rose-400 border border-rose-500/40 font-extrabold text-[10px] flex items-center justify-center transition">
                   <span>🗑️</span>
                 </button>
               </div>
@@ -1958,30 +1958,70 @@
       return tb;
     }
 
-    // Chuẩn hóa dữ liệu sự kiện trận đấu để tương thích 100% với các file JSON phiên bản cũ
-    function normalizeMatchEvents(match) {
-      if (!match || !Array.isArray(match.events)) return;
+    // Chuẩn hóa dữ liệu đội hình & sự kiện trận đấu để tương thích 100% với các file JSON phiên bản cũ
+    function normalizeMatchData(match) {
+      if (!match || typeof match !== 'object') return;
+      const formationKey = FORMATIONS[match.formation] ? match.formation : '4-3-3';
+      match.formation = formationKey;
+      const tpl = FORMATIONS[formationKey];
+
+      // 1. Chuẩn hóa starters: hỗ trợ cả mảng chuỗi ID ["p_1", ...] và mảng object [{ pos, group, row, playerId }]
+      const rawStarters = Array.isArray(match.starters) ? match.starters : [];
+      match.starters = tpl.map((slotTpl, idx) => {
+        const item = rawStarters[idx];
+        let pid = null;
+        if (typeof item === 'string') {
+          pid = item || null;
+        } else if (item && typeof item === 'object') {
+          pid = item.playerId || item.id || null;
+        }
+        return {
+          pos: (item && typeof item === 'object' && item.pos) ? item.pos : slotTpl.pos,
+          group: (item && typeof item === 'object' && item.group) ? item.group : slotTpl.group,
+          row: (item && typeof item === 'object' && typeof item.row === 'number') ? item.row : slotTpl.row,
+          playerId: pid
+        };
+      });
+
+      // 2. Chuẩn hóa events: hỗ trợ các tên trường từ các phiên bản trước
+      if (!Array.isArray(match.events)) match.events = [];
       match.events.forEach(ev => {
         if (!ev || typeof ev !== 'object') return;
         if (ev.type === 'sub' || ev.type === 'substitution') {
           ev.type = 'sub';
-          ev.playerOutId = ev.playerOutId || ev.outId || ev.subOutId || ev.playerOut || ev.outPlayerId || null;
-          ev.playerInId = ev.playerInId || ev.inId || ev.subInId || ev.playerIn || ev.inPlayerId || null;
+          ev.playerOutId = ev.playerOutId || ev.outPlayerId || ev.outId || ev.subOutId || ev.playerOut || null;
+          ev.playerInId = ev.playerInId || ev.inPlayerId || ev.inId || ev.subInId || ev.playerIn || null;
         } else if (ev.type === 'goal') {
           ev.scorerId = ev.scorerId || ev.playerId || ev.goalPlayerId || null;
-          ev.assistId = ev.assistId || ev.assisterId || ev.assistPlayerId || null;
+          ev.assistId = ev.assistId || ev.assistPlayerId || ev.assisterId || null;
         } else if (ev.type === 'yellow' || ev.type === 'yellow_card') {
           ev.type = 'yellow';
           ev.playerId = ev.playerId || ev.yellowPlayerId || null;
         }
       });
+
+      // 3. Đảm bảo registeredBenchIds là mảng hợp lệ
+      if (!Array.isArray(match.registeredBenchIds)) {
+        match.registeredBenchIds = Array.isArray(match.registeredPlayerIds) ? [...match.registeredPlayerIds] : [];
+      }
+
+      recomputeOnPitchPlayers(match);
     }
 
     function normalizeAllMatchesData() {
       if (!state) return;
-      if (state.activeMatch) normalizeMatchEvents(state.activeMatch);
+      if (Array.isArray(state.teams)) {
+        state.teams.forEach(t => {
+          if (!Array.isArray(t.players)) t.players = [];
+          t.players.forEach(p => {
+            if (typeof p.hidden !== 'boolean') p.hidden = false;
+            if (typeof p.avatar !== 'string') p.avatar = '';
+          });
+        });
+      }
+      if (state.activeMatch) normalizeMatchData(state.activeMatch);
       if (Array.isArray(state.matches)) {
-        state.matches.forEach(m => normalizeMatchEvents(m));
+        state.matches.forEach(m => normalizeMatchData(m));
       }
     }
 
@@ -3507,7 +3547,7 @@
     function computeMatchPlayerStats(match, teamOverride = null) {
       const team = teamOverride || state.teams.find(t => t.id === match.teamId) || getActiveTeam();
       const regMins = getMatchRegulationMinutes(match);
-      const starterIds = (match.starters || []).map(s => s.playerId).filter(Boolean);
+      const starterIds = (match.starters || []).map(s => (typeof s === 'string' ? s : s?.playerId)).filter(Boolean);
       const starterSet = new Set(starterIds);
 
       const intervals = {};
@@ -3524,13 +3564,15 @@
       sortedEvents.forEach(ev => {
         const min = Math.max(0, Math.min(regMins, Number(ev.minute) || 0));
         if (ev.type === 'goal') {
-          if (ev.scorerId) {
-            if (!goalsBy[ev.scorerId]) goalsBy[ev.scorerId] = [];
-            goalsBy[ev.scorerId].push(ev.minute);
+          const scId = ev.scorerId || ev.playerId;
+          const asId = ev.assistId || ev.assistPlayerId;
+          if (scId) {
+            if (!goalsBy[scId]) goalsBy[scId] = [];
+            goalsBy[scId].push(ev.minute);
           }
-          if (ev.assistId) {
-            if (!assistsBy[ev.assistId]) assistsBy[ev.assistId] = [];
-            assistsBy[ev.assistId].push(ev.minute);
+          if (asId) {
+            if (!assistsBy[asId]) assistsBy[asId] = [];
+            assistsBy[asId].push(ev.minute);
           }
         } else if (ev.type === 'yellow' && ev.playerId) {
           if (!yellowsBy[ev.playerId]) yellowsBy[ev.playerId] = [];
@@ -3539,16 +3581,18 @@
             const last = intervals[ev.playerId][intervals[ev.playerId].length - 1];
             if (last && last.outMin === regMins) last.outMin = min;
           }
-        } else if (ev.type === 'sub') {
-          if (ev.playerOutId && intervals[ev.playerOutId]) {
-            const last = intervals[ev.playerOutId][intervals[ev.playerOutId].length - 1];
+        } else if (ev.type === 'sub' || ev.type === 'substitution') {
+          const pOutId = ev.playerOutId || ev.outPlayerId;
+          const pInId = ev.playerInId || ev.inPlayerId;
+          if (pOutId && intervals[pOutId]) {
+            const last = intervals[pOutId][intervals[pOutId].length - 1];
             if (last && last.outMin === regMins) last.outMin = min;
           }
-          if (ev.playerInId) {
-            if (!intervals[ev.playerInId]) intervals[ev.playerInId] = [];
-            intervals[ev.playerInId].push({ inMin: min, outMin: regMins, isStarter: starterSet.has(ev.playerInId) });
-            if (!starterSet.has(ev.playerInId) && !subInOrder.includes(ev.playerInId)) {
-              subInOrder.push(ev.playerInId);
+          if (pInId) {
+            if (!intervals[pInId]) intervals[pInId] = [];
+            intervals[pInId].push({ inMin: min, outMin: regMins, isStarter: starterSet.has(pInId) });
+            if (!starterSet.has(pInId) && !subInOrder.includes(pInId)) {
+              subInOrder.push(pInId);
             }
           }
         }
