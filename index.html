@@ -1683,7 +1683,7 @@
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDJm9-t-9bs5AKVA_0psJanNdZL7M7M_qM",
       authDomain: "quangnx-hub.firebaseapp.com",
-      databaseURL: "https://quangnx-hub-default-rtdb.firebaseio.com",
+      databaseURL: "https://quangnx-hub-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "quangnx-hub",
       storageBucket: "quangnx-hub.firebasestorage.app",
       messagingSenderId: "291842426314",
@@ -3285,7 +3285,7 @@
         return `
           <div data-token-type="opp" data-token-idx="${idx}"
             style="left:${ot.x}%; top:${ot.y}%;"
-            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[44px] lg:h-[44px] rounded-full bg-red-900 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none">
+            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-red-900 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none">
             <svg viewBox="0 0 56 56" class="w-full h-full pointer-events-none">
               <text x="28" y="28" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-weight="800" font-size="${fontSize}">${lbl}</text>
             </svg>
@@ -3301,7 +3301,7 @@
         return `
           <div data-token-type="home" data-token-idx="${idx}"
             style="left:${ht.x}%; top:${ht.y}%;"
-            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[44px] lg:h-[44px] rounded-full bg-emerald-700 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing overflow-hidden flex items-center justify-center touch-none">
+            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-emerald-700 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing overflow-hidden flex items-center justify-center touch-none">
             ${p && p.avatar
               ? `<img src="${esc(p.avatar)}" class="w-full h-full object-cover pointer-events-none" />`
               : `<span class="font-mono font-black text-xs lg:text-sm text-white pointer-events-none">${label}</span>`}
@@ -4134,14 +4134,19 @@
         subEl.textContent = isTour ? 'Chỉ hiển thị cầu thủ dự bị đã đăng ký danh sách thi đấu' : 'Chạm vào cầu thủ dự bị vào sân';
         document.getElementById('sub-out-preview-name').textContent = `#${pOut?.number || '?'} ${pOut?.name || ''}`;
         step2Banner.classList.remove('hidden');
-
-        let candidates = (team.players || []).filter(p => !p.hidden && !onPitchSet.has(p.id));
+	let candidates = (team.players || []).filter(p => !p.hidden && !onPitchSet.has(p.id));
         if (isTour) {
           const regSet = new Set(am.registeredBenchIds || []);
-          candidates = candidates.filter(p => regSet.has(p.id));
+          // Lấy danh sách ID các cầu thủ đã từng bị thay ra trong trận này
+          const subbedOutSet = new Set(
+            (am.events || [])
+              .filter(ev => ev.type === 'sub' && ev.playerOutId)
+              .map(ev => ev.playerOutId)
+          );
+          // Chỉ giữ lại cầu thủ có trong danh sách đăng ký VÀ chưa từng bị thay ra
+          candidates = candidates.filter(p => regSet.has(p.id) && !subbedOutSet.has(p.id));
         }
         candidates = sortPlayersByPosAndNumber(candidates);
-
         if (candidates.length === 0) {
           list.innerHTML = `<div class="text-center py-6 text-xs text-amber-300">Không còn cầu thủ dự bị hợp lệ trong danh sách đăng ký!</div>`;
           return;
@@ -5202,12 +5207,11 @@
       }
       if (isApplyingRemoteSnapshot) return;
 
-      const payload = {
-        updatedAt: Date.now(),
-        updatedBy: CLIENT_SESSION_ID,
-        state: state
-      };
-
+	const payload = {
+  	updatedAt: Date.now(),
+  	updatedBy: CLIENT_SESSION_ID,
+  	state: JSON.parse(JSON.stringify(state))
+	};
       firebaseRoomRef
         .set(payload)
         .then(() => {
