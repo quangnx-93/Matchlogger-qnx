@@ -485,6 +485,11 @@
                   <span>💾 Cập nhật</span>
                 </button>
 
+                <button type="button" id="btn-rename-tactical-preset" data-action="open-rename-preset-modal" title="Đổi tên Preset đang chọn"
+                  class="hidden h-7 px-2.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 text-amber-300 border border-amber-400/45 font-extrabold text-[10.5px] flex items-center gap-1 transition">
+                  <span>✏️ Đổi tên</span>
+                </button>
+
                 <button type="button" data-action="open-save-preset-modal"
                   class="h-7 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-[10.5px] flex items-center gap-1 shadow transition">
                   <span>+ Lưu Preset</span>
@@ -532,11 +537,17 @@
             <!-- Match & Scenario Header Banner (Shown automatically in Exported PNG) -->
             <div id="tactical-export-banner" class="hidden relative z-10 mx-4 mt-4 rounded-xl bg-slate-950/90 border border-white/25 shadow-lg"></div>
 
-            <!-- Standard Football Pitch White Markings Overlay -->
+        <!-- Standard Football Pitch White Markings Overlay + 5 Tactical Lanes -->
             <div id="tactical-markings-box" class="absolute inset-2 lg:inset-3.5 border-2 border-white/65 pointer-events-none">
               <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-white/65"></div>
-              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 lg:w-44 lg:h-44 rounded-full border-2 border-white/65"></div>
+              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 lg:w-52 lg:h-52 rounded-full border-2 border-white/65"></div>
               <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white/85"></div>
+
+              <!-- 4 Vertical Dashed Lines (5 Tactical Lanes / Half-spaces) -->
+              <div class="absolute left-[23%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
+              <div class="absolute left-[36.9%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
+              <div class="absolute left-[62.7%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
+              <div class="absolute left-[76.5%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
 
               <!-- Top Penalty Area -->
               <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[54%] h-[17%] border-b-2 border-x-2 border-white/65"></div>
@@ -1653,6 +1664,35 @@
           class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
       </div>
 
+  <!-- 13. RENAME TACTICAL PRESET MODAL (SA BÀN) -->
+  <div id="modal-rename-tactical-preset" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-3.5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-sm">✏️</span>
+          <h3 class="text-xs font-black text-white">Đổi tên Preset chiến thuật</h3>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-rename-tactical-preset"
+          class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-sm flex items-center justify-center">×</button>
+      </div>
+
+      <div class="space-y-2">
+        <div>
+          <label for="rename-tactical-preset-input" class="block text-[10px] font-bold text-slate-400 mb-1">Tên Preset mới</label>
+          <input type="text" id="rename-tactical-preset-input" maxlength="48" placeholder="Nhập tên mới cho Preset..."
+            class="w-full h-9 px-3 rounded-lg bg-slate-950 border border-amber-400/60 text-white font-extrabold text-xs focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="close-modal" data-modal="modal-rename-tactical-preset"
+          class="h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">Hủy</button>
+        <button type="button" data-action="confirm-rename-tactical-preset"
+          class="h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Lưu tên mới</button>
+      </div>
+    </div>
+  </div>
+
       <div class="space-y-2">
         <div>
           <label for="new-tactical-preset-name" class="block text-[10px] font-bold text-slate-400 mb-1">Tên Preset (để sử dụng lại sau này)</label>
@@ -2762,7 +2802,7 @@
       ctx.lineTo(x + w, y + h / 2);
       ctx.stroke();
 
-      const centerR = Math.min(w, h) * 0.135;
+      const centerR = Math.min(w, h) * 0.13;
       ctx.beginPath();
       ctx.arc(x + w / 2, y + h / 2, centerR, 0, Math.PI * 2);
       ctx.stroke();
@@ -3166,6 +3206,26 @@
       const ph = H - 116;
       drawFootballPitchBackground(ctx, px, py, pw, ph);
 
+      // Draw 4 vertical dashed lines for 5 tactical lanes (matching penalty box & 6-yard box edges)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([12, 12]);
+
+      const laneLines = [
+        { x: px + pw * 0.23, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
+        { x: px + pw * 0.37, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
+        { x: px + pw * 0.63, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
+        { x: px + pw * 0.77, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) }
+      ];
+      laneLines.forEach(line => {
+        ctx.beginPath();
+        ctx.moveTo(line.x, line.y1);
+        ctx.lineTo(line.x, line.y2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
       const tokenR = 33.5;
 
       // Preload home avatars
@@ -3417,7 +3477,7 @@
         presets.map(p => `<option value="${esc(p.id)}" ${p.id === tb.activePresetId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 
       const hasSelected = presets.some(p => p.id === tb.activePresetId);
-      ['btn-reapply-tactical-preset', 'btn-update-tactical-preset', 'btn-delete-tactical-preset'].forEach(btnId => {
+      ['btn-reapply-tactical-preset', 'btn-update-tactical-preset', 'btn-rename-tactical-preset', 'btn-delete-tactical-preset'].forEach(btnId => {
         const b = document.getElementById(btnId);
         if (b) b.classList.toggle('hidden', !hasSelected);
       });
@@ -3481,6 +3541,43 @@
       preset.ball = { ...tb.ball };
       saveState();
       showToast(`Đã cập nhật vị trí mới vào "${preset.name}"`, 'success');
+    }
+
+    function openRenameTacticalPresetModal() {
+      const tb = ensureTacticalBoardState();
+      const preset = (state.tacticalPresets || []).find(p => p.id === tb?.activePresetId);
+      if (!preset) return showToast('Vui lòng chọn một Preset để đổi tên', 'warning');
+      const inp = document.getElementById('rename-tactical-preset-input');
+      if (inp) {
+        inp.value = preset.name || '';
+      }
+      openModal('modal-rename-tactical-preset');
+      setTimeout(() => inp?.focus(), 50);
+    }
+
+    function confirmRenameTacticalPreset() {
+      const tb = ensureTacticalBoardState();
+      const preset = (state.tacticalPresets || []).find(p => p.id === tb?.activePresetId);
+      if (!preset) return;
+      const newName = (document.getElementById('rename-tactical-preset-input')?.value || '').trim();
+      if (!newName) return showToast('Tên Preset không được để trống', 'warning');
+
+      const oldName = preset.name;
+      preset.name = newName;
+      // Nếu tiêu đề tình huống đang trùng với tên cũ thì cập nhật luôn theo tên mới
+      if (!preset.scenarioTitle || preset.scenarioTitle === oldName) {
+        preset.scenarioTitle = newName;
+      }
+      if (!tb.scenarioTitle || tb.scenarioTitle === oldName) {
+        tb.scenarioTitle = newName;
+        const scInp = document.getElementById('input-tactical-scenario');
+        if (scInp) scInp.value = newName;
+      }
+
+      saveState();
+      closeModal('modal-rename-tactical-preset');
+      renderTacticalPresetsDropdown();
+      showToast(`✏️ Đã đổi tên Preset thành "${newName}"`, 'success');
     }
 
     function deleteCurrentTacticalPreset() {
@@ -4552,7 +4649,12 @@
       } else if (historyFilterMode === 'tournament') {
         const year = Number(document.getElementById('hist-tour-year').value) || 2026;
         const tourId = document.getElementById('hist-tour-select').value;
-        filtered = filtered.filter(m => m.matchType === 'tournament' && Number((m.date || '').split('-')[0]) === year && (!tourId || m.tournamentId === tourId));
+        filtered = filtered.filter(m => {
+          if (m.matchType !== 'tournament') return false;
+          if (tourId) return m.tournamentId === tourId;
+          const tour = state.tournaments.find(t => t.id === m.tournamentId);
+          return tour ? Number(tour.year) === year : Number((m.date || '').split('-')[0]) === year;
+        });
       }
 
       filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -4799,10 +4901,16 @@
       } else {
         const year = Number(document.getElementById('dash-tour-year')?.value) || 2026;
         const tourId = document.getElementById('dash-tour-select')?.value;
-        return all.filter(m => m.matchType === 'tournament' && Number((m.date || '').split('-')[0]) === year && (!tourId || m.tournamentId === tourId));
+        return all.filter(m => {
+          if (m.matchType !== 'tournament') return false;
+          // Nếu đã chọn 1 giải đấu cụ thể: lấy toàn bộ trận của giải đó (không phân biệt đá năm 2026 hay 2027)
+          if (tourId) return m.tournamentId === tourId;
+          // Nếu chọn "Tất cả giải năm X": lấy các trận thuộc giải đấu của năm X (hoặc đá trong năm X nếu chưa gán giải)
+          const tour = state.tournaments.find(t => t.id === m.tournamentId);
+          return tour ? Number(tour.year) === year : Number((m.date || '').split('-')[0]) === year;
+        });
       }
     }
-
     function renderDashboardTab() {
       const team = getActiveTeam();
       if (!team) return;
@@ -5033,7 +5141,12 @@
       } else if (pstatMode === 'tournament') {
         const year = Number(document.getElementById('pstat-tour-year').value) || 2026;
         const tourId = document.getElementById('pstat-tour-select').value;
-        matches = matches.filter(m => m.matchType === 'tournament' && Number((m.date || '').split('-')[0]) === year && (!tourId || m.tournamentId === tourId));
+        matches = matches.filter(m => {
+          if (m.matchType !== 'tournament') return false;
+          if (tourId) return m.tournamentId === tourId;
+          const tour = state.tournaments.find(t => t.id === m.tournamentId);
+          return tour ? Number(tour.year) === year : Number((m.date || '').split('-')[0]) === year;
+        });
       }
 
       let apps = 0, starts = 0, subIns = 0, totalMins = 0, starterMins = 0, subMins = 0, goals = 0, assists = 0;
@@ -5517,8 +5630,41 @@
           if (tb?.activePresetId) applyTacticalPreset(tb.activePresetId, false);
           break;
         }
-        case 'update-tactical-preset':
+	case 'update-tactical-preset':
           updateCurrentTacticalPreset();
+          break;
+        case 'open-rename-preset-modal': {
+          const tb = ensureTacticalBoardState();
+          const preset = (state.tacticalPresets || []).find(p => p.id === tb?.activePresetId);
+          if (!preset) {
+            showToast('Vui lòng chọn một Preset để đổi tên', 'warning');
+            break;
+          }
+          const inputName = window.prompt('Nhập tên mới cho Preset:', preset.name || '');
+          if (inputName !== null) {
+            const newName = inputName.trim();
+            if (!newName) {
+              showToast('Tên Preset không được để trống', 'warning');
+              break;
+            }
+            const oldName = preset.name;
+            preset.name = newName;
+            if (!preset.scenarioTitle || preset.scenarioTitle === oldName) {
+              preset.scenarioTitle = newName;
+            }
+            if (!tb.scenarioTitle || tb.scenarioTitle === oldName) {
+              tb.scenarioTitle = newName;
+              const scInp = document.getElementById('input-tactical-scenario');
+              if (scInp) scInp.value = newName;
+            }
+            saveState();
+            renderTacticalPresetsDropdown();
+            showToast(`✏️ Đã đổi tên Preset thành "${newName}"`, 'success');
+          }
+          break;
+        }
+        case 'confirm-rename-tactical-preset':
+          confirmRenameTacticalPreset();
           break;
         case 'delete-tactical-preset':
           deleteCurrentTacticalPreset();
