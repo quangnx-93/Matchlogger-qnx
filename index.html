@@ -3500,6 +3500,7 @@
     // TAB 3: LIVE MATCH LOGGER, MINUTES ENGINE & INLINE REPORT
     // =========================================================================
     function getCurrentMatchMinute() {
+      syncElapsedSecondsFromWallClock();
       const am = state.activeMatch;
       const halfDur = Number(am?.halfDuration) || 45;
       const sec = Number(am?.elapsedSeconds) || 0;
@@ -3632,10 +3633,24 @@
       });
     }
 
+        function syncElapsedSecondsFromWallClock() {
+      const am = state.activeMatch;
+      if (!am) return 0;
+      if (am.isRunning) {
+        if (!am.timerStartedAt) {
+          am.timerStartedAt = Date.now();
+          am.baseElapsedSeconds = Number(am.elapsedSeconds) || 0;
+        }
+        const deltaSec = Math.max(0, Math.floor((Date.now() - am.timerStartedAt) / 1000));
+        am.elapsedSeconds = (Number(am.baseElapsedSeconds) || 0) + deltaSec;
+      }
+      return Number(am.elapsedSeconds) || 0;
+    }
+
     function updateClockUIOnly() {
       const am = state.activeMatch;
       if (!am) return;
-      const sec = Number(am.elapsedSeconds) || 0;
+      const sec = syncElapsedSecondsFromWallClock();
       const mm = String(Math.floor(sec / 60)).padStart(2, '0');
       const ss = String(sec % 60).padStart(2, '0');
       const clockEl = document.getElementById('live-clock-display');
@@ -3659,37 +3674,59 @@
 
     function startTimerInterval() {
       if (liveTimerInterval) clearInterval(liveTimerInterval);
-      state.activeMatch.isRunning = true;
+      const am = state.activeMatch;
+      am.isRunning = true;
+      // Chỉ tạo mốc mới nếu chưa có (giúp giữ nguyên mốc thời gian kể cả khi F5 tải lại trang)
+      if (!am.timerStartedAt) {
+        am.baseElapsedSeconds = Number(am.elapsedSeconds) || 0;
+        am.timerStartedAt = Date.now();
+      }
       liveTimerInterval = setInterval(() => {
-        state.activeMatch.elapsedSeconds = (Number(state.activeMatch.elapsedSeconds) || 0) + 1;
+        const sec = syncElapsedSecondsFromWallClock();
         updateClockUIOnly();
-        if (state.activeMatch.elapsedSeconds % 5 === 0) saveState(true);
-      }, 1000);
+        if (sec % 5 === 0) saveState(true);
+      }, 500);
       updateClockUIOnly();
     }
 
     function toggleLiveTimer() {
-      if (state.activeMatch.isRunning) {
+      const am = state.activeMatch;
+      if (am.isRunning) {
+        syncElapsedSecondsFromWallClock();
         if (liveTimerInterval) clearInterval(liveTimerInterval);
         liveTimerInterval = null;
-        state.activeMatch.isRunning = false;
+        am.isRunning = false;
+        am.timerStartedAt = null;
+        am.baseElapsedSeconds = am.elapsedSeconds;
         saveState();
         updateClockUIOnly();
       } else {
+        am.baseElapsedSeconds = Number(am.elapsedSeconds) || 0;
+        am.timerStartedAt = Date.now();
         startTimerInterval();
         saveState();
       }
     }
 
     function setLiveHalf(half) {
-      state.activeMatch.currentHalf = half === 'H2' ? 'H2' : 'H1';
-      state.activeMatch.elapsedSeconds = 0;
+      const am = state.activeMatch;
+      am.currentHalf = half === 'H2' ? 'H2' : 'H1';
+      am.elapsedSeconds = 0;
+      am.baseElapsedSeconds = 0;
+      am.timerStartedAt = am.isRunning ? Date.now() : null;
       saveState();
       renderLiveTab();
     }
 
     function adjustLiveSeconds(delta) {
-      state.activeMatch.elapsedSeconds = Math.max(0, (Number(state.activeMatch.elapsedSeconds) || 0) + delta);
+      const am = state.activeMatch;
+      const cur = syncElapsedSecondsFromWallClock();
+      const next = Math.max(0, cur + delta);
+      am.elapsedSeconds = next;
+      am.baseElapsedSeconds = next;
+      if (am.isRunning) {
+        am.timerStartedAt = Date.now();
+      }
       saveState();
       updateClockUIOnly();
     }
@@ -5197,33 +5234,47 @@
       }, 120);
     }
 
-    function pushStateToCloud(silent = false) {
+      function pushStateToCloud(silent = false) {
       if (!firebaseDb || !firebaseRoomRef) {
         if (!silent) {
-          saveState();
-          showToast('Đã lưu cục bộ (chưa cấu hình Firebase API Key)', 'warning');
+          saveState(true);
+          showToast('⚠️ Chưa kết nối được Firebase (đang lưu cục bộ)', 'warning');
         }
         return;
       }
       if (isApplyingRemoteSnapshot) return;
 
-	const payload = {
-  	updatedAt: Date.now(),
-  	updatedBy: CLIENT_SESSION_ID,
-  	state: JSON.parse(JSON.stringify(state))
-	};
-      firebaseRoomRef
-        .set(payload)
-        .then(() => {
-          const room = localStorage.getItem(ROOM_STORAGE_KEY) || DEFAULT_SYNC_VAULT;
-          setCloudStatus('connected', 'Đã đồng bộ', `Đang đồng bộ thời gian thực • Phòng: ${room}`);
-          if (!silent) showToast('☁️ Đã đẩy dữ liệu lên Firebase Cloud!', 'success');
-        })
-        .catch((err) => {
-          console.error('Firebase push error:', err);
-          setCloudStatus('error', 'Lỗi đồng bộ', 'Không thể ghi lên Firebase: ' + (err.message || err));
-          if (!silent) showToast('Lỗi đẩy dữ liệu lên Firebase: ' + (err.message || err), 'danger');
-        });
+      const room = localStorage.getItem(ROOM_STORAGE_KEY) || DEFAULT_SYNC_VAULT;
+      setCloudStatus('connecting', 'Đang đồng bộ...', `Đang gửi dữ liệu lên phòng "${room}"...`);
+      if (!silent) {
+        showToast('⏳ Đang đẩy dữ liệu lên Firebase Cloud...', 'info');
+      }
+
+      try {
+        // Loại bỏ toàn bộ giá trị undefined trong state để Firebase không từ chối ghi
+        const cleanState = JSON.parse(JSON.stringify(state));
+        const payload = {
+          updatedAt: Date.now(),
+          updatedBy: CLIENT_SESSION_ID,
+          state: cleanState
+        };
+
+        firebaseRoomRef
+          .set(payload)
+          .then(() => {
+            setCloudStatus('connected', 'Đã đồng bộ', `Đang đồng bộ thời gian thực • Phòng: ${room}`);
+            if (!silent) showToast(`☁️ Đã đồng bộ thành công lên phòng "${room}"!`, 'success');
+          })
+          .catch((err) => {
+            console.error('Firebase push error:', err);
+            setCloudStatus('error', 'Lỗi đồng bộ', 'Lỗi Firebase: ' + (err.message || err));
+            showToast('❌ Lỗi đẩy dữ liệu: ' + (err.message || err), 'danger');
+          });
+      } catch (syncErr) {
+        console.error('Firebase payload error:', syncErr);
+        setCloudStatus('error', 'Lỗi dữ liệu', 'Lỗi đóng gói dữ liệu: ' + (syncErr.message || syncErr));
+        showToast('❌ Lỗi đóng gói dữ liệu: ' + (syncErr.message || syncErr), 'danger');
+      }
     }
 
     function openCloudModal() {
@@ -5802,7 +5853,12 @@
         switchTab(state.activeTab);
       }
     });
-
+    // Cập nhật đồng hồ ngay lập tức khi mở lại màn hình điện thoại hoặc quay lại tab
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state?.activeMatch?.isRunning) {
+        updateClockUIOnly();
+      }
+    });
     // =========================================================================
     // BOOTSTRAP APPLICATION
     // =========================================================================
