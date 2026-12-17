@@ -464,6 +464,32 @@
               </div>
             </div>
 
+            <!-- Tactical Group / Match Plan Selector -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-2 shrink-0">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 shrink-0">📂 Nhóm:</span>
+              <select id="select-tactical-group"
+                class="flex-1 min-w-[140px] h-7 px-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-[11px] focus:outline-none focus:border-amber-400">
+              </select>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="create-tactical-group" title="Tạo nhóm chiến thuật mới"
+                  class="h-7 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 active:scale-95 text-emerald-300 border border-emerald-500/40 font-extrabold text-[10px]">
+                  + Nhóm
+                </button>
+                <button type="button" id="btn-rename-tactical-group" data-action="rename-tactical-group" title="Đổi tên nhóm đang chọn"
+                  class="h-7 px-2 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 active:scale-95 text-amber-300 border border-amber-400/40 font-extrabold text-[10px]">
+                  ✏️
+                </button>
+                <button type="button" id="btn-duplicate-tactical-group" data-action="duplicate-tactical-group" title="Nhân bản cả nhóm (copy toàn bộ Preset sang nhóm mới)"
+                  class="h-7 px-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 active:scale-95 text-sky-300 border border-sky-500/40 font-extrabold text-[10px]">
+                  📑 Nhân bản
+                </button>
+                <button type="button" id="btn-delete-tactical-group" data-action="delete-tactical-group" title="Xóa nhóm đang chọn"
+                  class="h-7 px-2 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 active:scale-95 text-rose-300 border border-rose-500/40 font-extrabold text-[10px]">
+                  🗑
+                </button>
+              </div>
+            </div>
+
             <!-- Tactical Presets Bar -->
             <div class="flex flex-wrap lg:flex-col lg:items-stretch items-center justify-between gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 shrink-0">
               <div class="flex items-center gap-1.5 flex-1 min-w-[200px] lg:min-w-0">
@@ -2062,6 +2088,35 @@
       }
       if (!Array.isArray(tb.arrows)) {
            tb.arrows = [];
+      }
+      if (!Array.isArray(state.tacticalGroups)) {
+        state.tacticalGroups = [];
+      }
+      if (!Array.isArray(state.tacticalPresets)) {
+        state.tacticalPresets = [];
+      }
+
+      const activeTeam = getActiveTeam();
+      if (activeTeam) {
+        let teamGroups = state.tacticalGroups.filter(g => g.teamId === activeTeam.id);
+        if (teamGroups.length === 0) {
+          const defGroup = {
+            id: 'grp_default_' + activeTeam.id,
+            teamId: activeTeam.id,
+            name: 'Chung (Mặc định)'
+          };
+          state.tacticalGroups.push(defGroup);
+          teamGroups = [defGroup];
+        }
+        // Tự động gán các Preset cũ chưa có groupId vào nhóm mặc định đầu tiên
+        state.tacticalPresets.forEach(p => {
+          if (p.teamId === activeTeam.id && (!p.groupId || !teamGroups.some(g => g.id === p.groupId))) {
+            p.groupId = teamGroups[0].id;
+          }
+        });
+        if (!tb.activeGroupId || !teamGroups.some(g => g.id === tb.activeGroupId)) {
+          tb.activeGroupId = teamGroups[0].id;
+        }
       }
         return tb;
     }
@@ -3858,14 +3913,36 @@
       showToast('Đã xếp lại đội hình chuẩn trên sa bàn', 'info');
     }
 
-    function renderTacticalPresetsDropdown() {
+     function renderTacticalGroupsDropdown() {
+      const sel = document.getElementById('select-tactical-group');
       const team = getActiveTeam();
       const tb = ensureTacticalBoardState();
-      const select = document.getElementById('select-tactical-preset');
-      if (!team || !tb || !select) return;
+      if (!sel || !team || !tb) return;
 
-      const presets = (state.tacticalPresets || []).filter(p => p.teamId === team.id);
-      select.innerHTML = `<option value="">-- Chọn Preset đã lưu (${presets.length}) --</option>` +
+      const groups = (state.tacticalGroups || []).filter(g => g.teamId === team.id);
+      sel.innerHTML = groups.map(g => {
+        const count = (state.tacticalPresets || []).filter(p => p.teamId === team.id && p.groupId === g.id).length;
+        const selected = g.id === tb.activeGroupId ? 'selected' : '';
+        return `<option value="${esc(g.id)}" ${selected}>${esc(g.name)} (${count})</option>`;
+      }).join('');
+
+      const delBtn = document.getElementById('btn-delete-tactical-group');
+      if (delBtn) delBtn.classList.toggle('hidden', groups.length <= 1);
+    }
+
+    function renderTacticalPresetsDropdown() {
+      renderTacticalGroupsDropdown();
+      const sel = document.getElementById('select-tactical-preset');
+      const team = getActiveTeam();
+      const tb = ensureTacticalBoardState();
+      if (!sel || !team || !tb) return;
+
+      // Chỉ lọc các Preset thuộc nhóm đang chọn
+      const presets = (state.tacticalPresets || []).filter(
+        p => p.teamId === team.id && p.groupId === tb.activeGroupId
+      );
+
+      sel.innerHTML = `<option value="">-- Chọn Preset (${presets.length}) --</option>` +
         presets.map(p => `<option value="${esc(p.id)}" ${p.id === tb.activePresetId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 
       const hasSelected = presets.some(p => p.id === tb.activePresetId);
@@ -3873,6 +3950,96 @@
         const b = document.getElementById(btnId);
         if (b) b.classList.toggle('hidden', !hasSelected);
       });
+    }
+
+    function createTacticalGroup() {
+      const team = getActiveTeam();
+      const tb = ensureTacticalBoardState();
+      if (!team || !tb) return;
+      const inputName = window.prompt('Nhập tên nhóm chiến thuật mới (VD: vs U19 SLNA 4-4-2):');
+      if (!inputName || !inputName.trim()) return;
+
+      const newGroup = {
+        id: 'grp_' + Date.now(),
+        teamId: team.id,
+        name: inputName.trim()
+      };
+      state.tacticalGroups.push(newGroup);
+      tb.activeGroupId = newGroup.id;
+      tb.activePresetId = '';
+      saveState();
+      renderTacticalPresetsDropdown();
+      showToast(`📂 Đã tạo nhóm "${newGroup.name}"`, 'success');
+    }
+
+    function renameCurrentTacticalGroup() {
+      const tb = ensureTacticalBoardState();
+      const grp = (state.tacticalGroups || []).find(g => g.id === tb?.activeGroupId);
+      if (!grp) return;
+      const inputName = window.prompt('Đổi tên nhóm chiến thuật:', grp.name || '');
+      if (inputName === null) return;
+      const newName = inputName.trim();
+      if (!newName) return showToast('Tên nhóm không được để trống', 'warning');
+
+      grp.name = newName;
+      saveState();
+      renderTacticalPresetsDropdown();
+      showToast(`✏️ Đã đổi tên nhóm thành "${newName}"`, 'success');
+    }
+
+    function duplicateCurrentTacticalGroup() {
+      const team = getActiveTeam();
+      const tb = ensureTacticalBoardState();
+      const srcGrp = (state.tacticalGroups || []).find(g => g.id === tb?.activeGroupId);
+      if (!team || !tb || !srcGrp) return;
+
+      const inputName = window.prompt('Nhập tên cho nhóm nhân bản mới:', `${srcGrp.name} (Bản sao)`);
+      if (inputName === null) return;
+      const newName = inputName.trim();
+      if (!newName) return showToast('Tên nhóm không được để trống', 'warning');
+
+      const newGrpId = 'grp_' + Date.now();
+      state.tacticalGroups.push({
+        id: newGrpId,
+        teamId: team.id,
+        name: newName
+      });
+
+      const srcPresets = (state.tacticalPresets || []).filter(p => p.teamId === team.id && p.groupId === srcGrp.id);
+      srcPresets.forEach((p, idx) => {
+        const cloned = JSON.parse(JSON.stringify(p));
+        cloned.id = 'preset_' + Date.now() + '_' + idx;
+        cloned.groupId = newGrpId;
+        state.tacticalPresets.push(cloned);
+      });
+
+      tb.activeGroupId = newGrpId;
+      tb.activePresetId = '';
+      saveState();
+      renderTacticalPresetsDropdown();
+      showToast(`📑 Đã nhân bản nhóm "${newName}" (${srcPresets.length} Preset)`, 'success');
+    }
+
+    function deleteCurrentTacticalGroup() {
+      const team = getActiveTeam();
+      const tb = ensureTacticalBoardState();
+      const groups = (state.tacticalGroups || []).filter(g => g.teamId === team?.id);
+      if (groups.length <= 1) return showToast('Cần giữ lại ít nhất 1 nhóm chiến thuật', 'warning');
+
+      const grp = groups.find(g => g.id === tb?.activeGroupId);
+      if (!grp) return;
+      const count = (state.tacticalPresets || []).filter(p => p.teamId === team.id && p.groupId === grp.id).length;
+      if (!window.confirm(`Xóa nhóm "${grp.name}" và toàn bộ ${count} Preset bên trong?`)) return;
+
+      state.tacticalGroups = state.tacticalGroups.filter(g => g.id !== grp.id);
+      state.tacticalPresets = state.tacticalPresets.filter(p => !(p.teamId === team.id && p.groupId === grp.id));
+
+      const remaining = state.tacticalGroups.filter(g => g.teamId === team.id);
+      tb.activeGroupId = remaining[0]?.id || '';
+      tb.activePresetId = '';
+      saveState();
+      renderTacticalPresetsDropdown();
+      showToast(`🗑 Đã xóa nhóm "${grp.name}"`, 'info');
     }
 
     function openSaveTacticalPresetModal() {
@@ -3890,6 +4057,7 @@
       const preset = {
         id: 'preset_' + Date.now(),
         teamId: team.id,
+        groupId: tb.activeGroupId,
         name,
         scenarioTitle: tb.scenarioTitle || name,
         homeTokens: JSON.parse(JSON.stringify(tb.homeTokens)),
@@ -6132,6 +6300,18 @@
 	case 'update-tactical-preset':
           updateCurrentTacticalPreset();
           break;
+        case 'create-tactical-group':
+          createTacticalGroup();
+          break;
+        case 'rename-tactical-group':
+          renameCurrentTacticalGroup();
+          break;
+        case 'duplicate-tactical-group':
+          duplicateCurrentTacticalGroup();
+          break;
+        case 'delete-tactical-group':
+          deleteCurrentTacticalGroup();
+          break;
         case 'open-rename-preset-modal': {
           const tb = ensureTacticalBoardState();
           const preset = (state.tacticalPresets || []).find(p => p.id === tb?.activePresetId);
@@ -6543,6 +6723,17 @@
     } else {
       initApp();
     }
+    // Lắng nghe sự kiện khi đổi Nhóm chiến thuật trên Sa bàn
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'select-tactical-group') {
+        const tb = ensureTacticalBoardState();
+        if (!tb) return;
+        tb.activeGroupId = e.target.value;
+        tb.activePresetId = '';
+        saveState();
+        renderTacticalPresetsDropdown();
+      }
+    });
   </script>
 </body>
 </html>
