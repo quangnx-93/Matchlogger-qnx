@@ -4379,12 +4379,18 @@
         let title = '';
         let border = 'border-slate-800';
         if (ev.type === 'goal') {
-          const scorer = getPlayer(ev.scorerId);
-          const assister = getPlayer(ev.assistId);
-          icon = '⚽';
-          border = 'border-emerald-500/35';
-          title = `<span class="text-emerald-300 font-black">BÀN THẮNG: #${esc(scorer?.number || '?')} ${esc(scorer?.name || '')}</span>` +
-            (assister ? ` <span class="text-sky-300 font-bold">(👟 Kiến tạo: #${esc(assister.number)} ${esc(assister.name)})</span>` : '');
+          if (ev.scorerId === 'OG' || ev.isOwnGoal) {
+            icon = '🥅';
+            border = 'border-fuchsia-500/45';
+            title = `<span class="text-fuchsia-300 font-black">PHẢN LƯỚI NHÀ (OG)</span>`;
+          } else {
+            const scorer = getPlayer(ev.scorerId);
+            const assister = getPlayer(ev.assistId);
+            icon = '⚽';
+            border = 'border-emerald-500/35';
+            title = `<span class="text-emerald-300 font-black">BÀN THẮNG: #${esc(scorer?.number || '?')} ${esc(scorer?.name || '')}</span>` +
+              (assister ? ` <span class="text-sky-300 font-bold">(👟 Kiến tạo: #${esc(assister.number)} ${esc(assister.name)})</span>` : '');
+          }
         } else if (ev.type === 'conceded') {
           icon = '🥅';
           border = 'border-rose-500/35';
@@ -4440,6 +4446,9 @@
       } else {
         summaryEl.innerHTML = sorted.map(ev => {
           if (ev.type === 'goal') {
+  		if (ev.scorerId === 'OG' || ev.isOwnGoal) {
+    return `<div class="text-fuchsia-400 font-bold">🥅 ${ev.minute}' - Đối thủ phản lưới nhà (OG)</div>`;
+  }
             const sc = getPlayer(ev.scorerId);
             const as = getPlayer(ev.assistId);
             return `<div class="text-emerald-300 font-bold">⚽ ${ev.minute}' - ${esc(sc?.name || '?')}${as ? ` (KT: ${esc(as.name)})` : ''}</div>`;
@@ -4510,7 +4519,19 @@
         titleEl.textContent = '⚽ Bước 1/2: Chọn người GHI BÀN';
         subEl.textContent = showFull ? 'Đang hiển thị toàn bộ đội' : 'Chạm vào 1 trong 11 cầu thủ đang trên sân';
         step2Controls.classList.add('hidden');
-        grid.innerHTML = pool.map(p => {
+
+        const ogButtonHtml = `
+          <button type="button" data-action="pick-goal-scorer" data-player-id="OG"
+            class="col-span-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border-2 border-fuchsia-500/60 text-left transition">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">🥅</span>
+              <span class="text-xs font-black text-fuchsia-300">Đối thủ phản lưới nhà (OG)</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-black border bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/50">OG</span>
+          </button>
+        `;
+
+        grid.innerHTML = ogButtonHtml + pool.map(p => {
           const badge = getPosBadgeColors(p.pos);
           return `
             <button type="button" data-action="pick-goal-scorer" data-player-id="${esc(p.id)}"
@@ -4523,8 +4544,7 @@
             </button>
           `;
         }).join('');
-      } else {
-        const scorer = getPlayer(goalDraftScorerId);
+      } else {        const scorer = getPlayer(goalDraftScorerId);
         titleEl.textContent = '👟 Bước 2/2: Chọn người KIẾN TẠO';
         subEl.textContent = 'Chọn đồng đội chuyền bóng hoặc bấm Không có kiến tạo';
         document.getElementById('goal-scorer-preview-name').textContent = `#${scorer?.number || '?'} ${scorer?.name || ''}`;
@@ -4910,13 +4930,20 @@
           let playerCol = '';
           let assistCol = '';
 
-          if (ev.type === 'goal') {
-            const sc = getPlayer(ev.scorerId, team);
-            const as = getPlayer(ev.assistId, team);
-            evName = 'Bàn thắng';
-            playerCol = sc ? `#${sc.number} ${sc.name}` : '?';
-            assistCol = as ? `#${as.number} ${as.name}` : '';
+       if (ev.type === 'goal') {
+            if (ev.scorerId === 'OG' || ev.isOwnGoal) {
+              evName = 'Bàn thắng (OG)';
+              playerCol = `${oppName} (Phản lưới nhà)`;
+              assistCol = '';
+            } else {
+              const sc = getPlayer(ev.scorerId, team);
+              const as = getPlayer(ev.assistId, team);
+              evName = 'Bàn thắng';
+              playerCol = sc ? `#${sc.number} ${sc.name}` : '?';
+              assistCol = as ? `#${as.number} ${as.name}` : '';
+            }
           } else if (ev.type === 'conceded') {
+   
             evName = 'Bàn thua';
             playerCol = oppName;
             assistCol = '';
@@ -5167,6 +5194,9 @@
           <div class="text-[10px] font-extrabold uppercase text-amber-400 mb-1">Diễn biến chính</div>
           ${sortedEvents.length === 0 ? '<div class="text-slate-500">Không có sự kiện</div>' : sortedEvents.map(ev => {
             if (ev.type === 'goal') {
+            if (ev.scorerId === 'OG' || ev.isOwnGoal) {
+              return `<div class="text-fuchsia-400 font-bold">🥅 ${ev.minute}' Đối thủ phản lưới nhà <span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 border border-fuchsia-400/40 text-[10px]">OG</span></div>`;
+            }
               const sc = getPlayer(ev.scorerId, team);
               const as = getPlayer(ev.assistId, team);
               return `<div class="text-purple-400 font-bold">⚽ ${ev.minute}' <span class="text-emerald-400">#${sc?.number || '?'} ${esc(sc?.name || '?')}${as ? ` <span class="text-sky-400">(Kiến tạo: ${esc(as.name)})</span>` : ''}</div>`;
@@ -5281,6 +5311,7 @@
         if (ev.type === 'goal') {
           fieldsHtml = `
             <select data-action="edit-ev-field" data-idx="${idx}" data-field="scorerId" class="flex-1 h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 text-[10px] font-bold">
+              <option value="OG" ${ev.scorerId === 'OG' || ev.isOwnGoal ? 'selected' : ''}>🥅 Đối thủ phản lưới nhà (OG)</option>
               ${squadOpts.replace(`value="${ev.scorerId}"`, `value="${ev.scorerId}" selected`)}
             </select>
             <select data-action="edit-ev-field" data-idx="${idx}" data-field="assistId" class="flex-1 h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-sky-300 text-[10px] font-bold">
@@ -6159,10 +6190,31 @@
         case 'open-goal-modal':
           openGoalModal();
           break;
-        case 'pick-goal-scorer':
-          goalDraftScorerId = target.dataset.playerId;
+        case 'pick-goal-scorer': {
+          const pickedId = target.dataset.playerId;
+          if (pickedId === 'OG') {
+            const am = state.activeMatch;
+            const minInp = document.getElementById('goal-minute-input');
+            const minVal = minInp && minInp.value !== '' ? Number(minInp.value) : getCurrentMatchMinute();
+            am.events.push({
+              id: 'ev_' + Date.now(),
+              type: 'goal',
+              minute: minVal,
+              scorerId: 'OG',
+              isOwnGoal: true,
+              assistId: null
+            });
+            goalDraftScorerId = null;
+            saveState();
+            closeModal('modal-goal');
+            renderLiveTab();
+            showToast(`🥅 Đã ghi nhận bàn thắng đối thủ phản lưới nhà (OG) - Phút ${minVal}'`, 'info');
+            break;
+          }
+          goalDraftScorerId = pickedId;
           renderGoalModalBody();
           break;
+        }
         case 'goal-back-step1':
           goalDraftScorerId = null;
           renderGoalModalBody();
