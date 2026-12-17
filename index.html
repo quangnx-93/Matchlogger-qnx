@@ -4880,7 +4880,7 @@
             </tr>
             <tr>
               <td colspan="2" style="${borderStyle} font-weight: bold;">Tỷ số</td>
-              <td colspan="9" style="${borderStyle}">${scoreFor} - ${scoreAgainst}</td>
+              <td colspan="9" style="${borderStyle} mso-number-format:'\@';">${scoreFor} - ${scoreAgainst}</td>
             </tr>
 
             <!-- Hàng 5: Tiêu đề bảng sự kiện -->
@@ -4961,10 +4961,56 @@
         </tr>
       `;
 
+            // Ánh xạ cầu thủ dự bị vào đúng hàng ngang với cầu thủ đá chính bị thay ra
+      const subStatById = new Map();
+      (subsIn || []).forEach(s => {
+        const pid = s.playerId || s.id;
+        if (pid) subStatById.set(pid, s);
+      });
+
+      const currentRowByPlayerId = new Map();
+      (starters || []).forEach((st, idx) => {
+        const pid = st.playerId || st.id;
+        if (pid) currentRowByPlayerId.set(pid, idx);
+      });
+
+      const alignedSubs = new Array(starters.length).fill(null);
+      const extraChainSubs = [];
+      const usedSubIds = new Set();
+
+      (match.events || [])
+        .filter(ev => ev.type === 'sub' && ev.playerInId && ev.playerOutId)
+        .forEach(ev => {
+          const subObj = subStatById.get(ev.playerInId);
+          if (!subObj || usedSubIds.has(ev.playerInId)) return;
+          usedSubIds.add(ev.playerInId);
+
+          const targetRow = currentRowByPlayerId.get(ev.playerOutId);
+          if (typeof targetRow === 'number' && alignedSubs[targetRow] === null) {
+            alignedSubs[targetRow] = subObj;
+            currentRowByPlayerId.set(ev.playerInId, targetRow);
+          } else {
+            const pOut = getPlayer(ev.playerOutId, team);
+            extraChainSubs.push({
+              ...subObj,
+              name: pOut ? `${subObj.name} (thay ${pOut.name})` : subObj.name
+            });
+          }
+        });
+
+      // Phòng hờ trường hợp có cầu thủ dự bị trong subsIn chưa khớp qua sự kiện sub
+      (subsIn || []).forEach(s => {
+        const pid = s.playerId || s.id;
+        if (pid && !usedSubIds.has(pid)) {
+          extraChainSubs.push(s);
+        }
+      });
+
       // Các dòng dữ liệu cầu thủ đá chính (trái) và dự bị vào sân (phải)
-      for (let i = 0; i < maxPlayerRows; i++) {
-        const st = starters[i] || null;
-        const sub = subsIn[i] || null;
+      const totalAlignedRows = starters.length + extraChainSubs.length;
+      for (let i = 0; i < totalAlignedRows; i++) {
+        const st = i < starters.length ? starters[i] : null;
+        const sub = i < starters.length ? alignedSubs[i] : extraChainSubs[i - starters.length];
 
         html += `
           <tr>
@@ -5123,13 +5169,13 @@
             if (ev.type === 'goal') {
               const sc = getPlayer(ev.scorerId, team);
               const as = getPlayer(ev.assistId, team);
-              return `<div class="text-emerald-300 font-bold">⚽ ${ev.minute}' #${esc(sc?.number || '?')} ${esc(sc?.name || '')}${as ? ` (KT: ${esc(as.name)})` : ''}</div>`;
+              return `<div class="text-purple-400 font-bold">⚽ ${ev.minute}' <span class="text-emerald-400">#${sc?.number || '?'} ${esc(sc?.name || '?')}${as ? ` <span class="text-sky-400">(Kiến tạo: ${esc(as.name)})</span>` : ''}</div>`;
             }
             if (ev.type === 'conceded') return `<div class="text-rose-300 font-bold">🥅 ${ev.minute}' Bàn thua</div>`;
             if (ev.type === 'sub') {
               const pOut = getPlayer(ev.playerOutId, team);
               const pIn = getPlayer(ev.playerInId, team);
-              return `<div class="text-amber-300 font-bold">🔄 ${ev.minute}' Vào: ${esc(pIn?.name || '?')} | Ra: ${esc(pOut?.name || '?')}</div>`;
+              return `<div class="text-purple-400 font-bold">🔄 ${ev.minute}' <span class="text-amber-200">Vào: ${esc(pIn?.name || '?')}</span> <span class="text-slate-500">|</span> <span class="text-slate-400">Ra: ${esc(pOut?.name || '?')}</span></div>`;
             }
             if (ev.type === 'yellow') {
               const yp = getPlayer(ev.playerId, team);
@@ -5407,8 +5453,8 @@
               <span class="font-bold text-white truncate">${esc(r.name)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 font-mono font-black text-[10px]">
-              <span class="text-emerald-400">${r.goals}G</span>
-              <span class="text-sky-400">${r.assists}A</span>
+              <span class="text-emerald-400">${r.goals} Bàn</span>
+              <span class="text-sky-400">${r.assists} Kiến tạo</span>
               <span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300">${r.goals + r.assists}</span>
             </div>
           </div>
