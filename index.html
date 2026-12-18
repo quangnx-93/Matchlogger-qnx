@@ -624,33 +624,41 @@
             <!-- Match & Scenario Header Banner (Shown automatically in Exported PNG) -->
             <div id="tactical-export-banner" class="hidden relative z-10 mx-4 mt-4 rounded-xl bg-slate-950/90 border border-white/25 shadow-lg"></div>
 
-        <!-- Standard Football Pitch White Markings Overlay + 5 Tactical Lanes -->
-            <div id="tactical-markings-box" class="absolute inset-2 lg:inset-3.5 border-2 border-white/65 pointer-events-none">
-              <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-white/65"></div>
-              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 lg:w-52 lg:h-52 rounded-full border-2 border-white/65"></div>
-              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white/85"></div>
+            <!-- Standard FIFA Football Pitch Markings (105m x 68m) + 5 Tactical Lanes -->
+            <div id="tactical-markings-box" class="absolute inset-2 lg:inset-3.5 pointer-events-none">
+              <svg viewBox="0 0 680 1050" preserveAspectRatio="none" class="w-full h-full">
+                <!-- 4 Vertical Dashed Lines (5 Tactical Lanes / Half-spaces aligned with FIFA boxes) -->
+                <line x1="138.4" y1="165" x2="138.4" y2="885" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-dasharray="14 12" />
+                <line x1="248.4" y1="165" x2="248.4" y2="885" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-dasharray="14 12" />
+                <line x1="431.6" y1="165" x2="431.6" y2="885" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-dasharray="14 12" />
+                <line x1="541.6" y1="165" x2="541.6" y2="885" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" stroke-dasharray="14 12" />
 
-              <!-- 4 Vertical Dashed Lines (5 Tactical Lanes / Half-spaces) -->
-              <div class="absolute left-[23%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
-              <div class="absolute left-[36.9%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
-              <div class="absolute left-[62.7%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
-              <div class="absolute left-[76.5%] top-[17%] bottom-[17%] border-l-2 border-dashed border-white/30"></div>
+                <!-- Outer Touchlines & Goal Lines -->
+                <rect x="0" y="0" width="680" height="1050" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="4" />
 
-              <!-- Top Penalty Area -->
-              <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[54%] h-[17%] border-b-2 border-x-2 border-white/65"></div>
-              <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[26%] h-[7.5%] border-b-2 border-x-2 border-white/65"></div>
-              <div class="absolute top-[11.5%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-white/80"></div>
+                <!-- Halfway Line, Center Circle (R = 9.15m) & Center Spot -->
+                <line x1="0" y1="525" x2="680" y2="525" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <circle cx="340" cy="525" r="91.5" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <circle cx="340" cy="525" r="5" fill="rgba(255,255,255,0.88)" />
 
-              <!-- Bottom Penalty Area -->
-              <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[54%] h-[17%] border-t-2 border-x-2 border-white/65"></div>
-              <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[26%] h-[7.5%] border-t-2 border-x-2 border-white/65"></div>
-              <div class="absolute bottom-[11.5%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-white/80"></div>
+                <!-- Top Penalty Area (40.32m x 16.5m), 6-yard Box (18.32m x 5.5m), Penalty Spot (11m) & Arc (R=9.15m) -->
+                <rect x="138.4" y="0" width="403.2" height="165" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <rect x="248.4" y="0" width="183.2" height="55" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <circle cx="340" cy="110" r="4" fill="rgba(255,255,255,0.88)" />
+                <path d="M 266.9 165 A 91.5 91.5 0 0 0 413.1 165" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
 
-              <!-- 4 Corner Arcs -->
-              <div class="absolute top-0 left-0 w-3.5 h-3.5 border-b-2 border-r-2 border-white/65 rounded-br-full"></div>
-              <div class="absolute top-0 right-0 w-3.5 h-3.5 border-b-2 border-l-2 border-white/65 rounded-bl-full"></div>
-              <div class="absolute bottom-0 left-0 w-3.5 h-3.5 border-t-2 border-r-2 border-white/65 rounded-tr-full"></div>
-              <div class="absolute bottom-0 right-0 w-3.5 h-3.5 border-t-2 border-l-2 border-white/65 rounded-tl-full"></div>
+                <!-- Bottom Penalty Area, 6-yard Box, Penalty Spot & Arc -->
+                <rect x="138.4" y="885" width="403.2" height="165" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <rect x="248.4" y="995" width="183.2" height="55" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+                <circle cx="340" cy="940" r="4" fill="rgba(255,255,255,0.88)" />
+                <path d="M 266.9 885 A 91.5 91.5 0 0 1 413.1 885" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3" />
+
+                <!-- 4 Corner Arcs (R = 1m) -->
+                <path d="M 0 14 A 14 14 0 0 0 14 0" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2.5" />
+                <path d="M 666 0 A 14 14 0 0 0 680 14" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2.5" />
+                <path d="M 0 1036 A 14 14 0 0 1 14 1050" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2.5" />
+                <path d="M 666 1050 A 14 14 0 0 1 680 1036" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2.5" />
+              </svg>
             </div>
 
             <!-- Tactical Arrows SVG Layer (Above pitch lines, below tokens, handles interactive) -->
@@ -3326,31 +3334,99 @@
       ctx.textAlign = 'right';
       ctx.fillText(`Ngày: ${am.date || todayISO()}`, W - 42, 46);
 
-      // Pitch rectangle
+      // Pitch rectangle (FIFA 105m x 68m markings + 5 tactical lanes)
       const px = 28;
       const py = 90;
       const pw = W - 56;
       const ph = H - 116;
-      drawFootballPitchBackground(ctx, px, py, pw, ph);
 
-      // Draw 4 vertical dashed lines for 5 tactical lanes (matching penalty box & 6-yard box edges)
+      // 1. Vẽ nền cỏ xanh kẻ sọc ngang (mowing stripes)
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      const stripes = 12;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';
+        ctx.fillRect(px, py + (ph / stripes) * i, pw, ph / stripes + 1);
+      }
+
+      // 2. Hệ số quy đổi chuẩn FIFA: 1m chiều ngang = pw / 68, 1m chiều dọc = ph / 105
+      const sx = pw / 68;
+      const sy = ph / 105;
+      const rAvg = (sx + sy) / 2;
+
+      // 3. Vẽ 4 đường nét đứt chia 5 hành lang dọc (bám sát mép vòng 16m50 & 5m50 chuẩn FIFA)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
       ctx.lineWidth = 2.2;
       ctx.setLineDash([12, 12]);
-
-      const laneLines = [
-        { x: px + pw * 0.23, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
-        { x: px + pw * 0.37, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
-        { x: px + pw * 0.63, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) },
-        { x: px + pw * 0.77, y1: py + ph * 0.165, y2: py + ph * (1 - 0.165) }
+      const fifaLanes = [
+        { x: px + 13.84 * sx, y1: py + 16.5 * sy, y2: py + 88.5 * sy },
+        { x: px + 24.84 * sx, y1: py + 16.5 * sy,  y2: py + 88.5 * sy },
+        { x: px + 43.16 * sx, y1: py + 16.5 * sy,  y2: py + 88.5 * sy },
+        { x: px + 54.16 * sx, y1: py + 16.5 * sy, y2: py + 88.5 * sy }
       ];
-      laneLines.forEach(line => {
+      fifaLanes.forEach(line => {
         ctx.beginPath();
         ctx.moveTo(line.x, line.y1);
         ctx.lineTo(line.x, line.y2);
         ctx.stroke();
       });
+
+      // 4. Chuyển sang nét liền trắng cho các vạch sân chuẩn FIFA
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 2.8;
+
+      // Đường biên dọc & biên ngang
+      ctx.strokeRect(px, py, pw, ph);
+
+      // Vạch giữa sân, vòng tròn giữa sân (R = 9.15m) & chấm giao bóng
+      ctx.beginPath();
+      ctx.moveTo(px, py + ph / 2);
+      ctx.lineTo(px + pw, py + ph / 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + ph / 2, 10 * rAvg, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + ph / 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vòng cấm địa trên (40.32m x 16.5m), khu 5m50 (18.32m x 5.5m) & chấm 11m
+      ctx.strokeRect(px + 13.84 * sx, py, 40.32 * sx, 16.5 * sy);
+      ctx.strokeRect(px + 24.84 * sx, py, 18.32 * sx, 5.5 * sy);
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + 11 * sy, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cung tròn 16m50 trên (Penalty Arc, R = 9.15m)
+      const arcDY = 5.5 * sy;
+      const arcR = 9.15 * rAvg;
+      const arcAngle = Math.acos(Math.min(1, arcDY / arcR));
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + 11 * sy, arcR, Math.PI / 2 - arcAngle, Math.PI / 2 + arcAngle);
+      ctx.stroke();
+
+      // Vòng cấm địa dưới, khu 5m50 & chấm 11m
+      ctx.strokeRect(px + 13.84 * sx, py + 88.5 * sy, 40.32 * sx, 16.5 * sy);
+      ctx.strokeRect(px + 24.84 * sx, py + 99.5 * sy, 18.32 * sx, 5.5 * sy);
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + 94 * sy, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cung tròn 16m50 dưới
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + 94 * sy, arcR, -Math.PI / 2 - arcAngle, -Math.PI / 2 + arcAngle);
+      ctx.stroke();
+
+      // 4 cung phạt góc
+      const cR = 14;
+      ctx.beginPath(); ctx.arc(px, py, cR, 0, Math.PI / 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px + pw, py, cR, Math.PI / 2, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py + ph, cR, -Math.PI / 2, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px + pw, py + ph, cR, Math.PI, Math.PI * 1.5); ctx.stroke();
+
       ctx.restore();
 
       const tokenR = 33.5;
