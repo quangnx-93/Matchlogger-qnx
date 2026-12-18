@@ -2108,9 +2108,9 @@
           state.tacticalGroups.push(defGroup);
           teamGroups = [defGroup];
         }
-        // Tự động gán các Preset cũ chưa có groupId vào nhóm mặc định đầu tiên
+        // Chỉ gán các Preset cũ chưa từng có groupId vào nhóm mặc định đầu tiên
         state.tacticalPresets.forEach(p => {
-          if (p.teamId === activeTeam.id && (!p.groupId || !teamGroups.some(g => g.id === p.groupId))) {
+          if (p.teamId === activeTeam.id && !p.groupId) {
             p.groupId = teamGroups[0].id;
           }
         });
@@ -2203,11 +2203,13 @@
           activeTeamId: parsed.activeTeamId || parsed.teams[0].id,
           teams: parsed.teams,
           tournaments: Array.isArray(parsed.tournaments) ? parsed.tournaments : [],
+          tacticalGroups: Array.isArray(parsed.tacticalGroups) ? parsed.tacticalGroups : [],
           tacticalPresets: Array.isArray(parsed.tacticalPresets) ? parsed.tacticalPresets : [],
           matches: Array.isArray(parsed.matches) ? parsed.matches : [],
           activeMatch: parsed.activeMatch || createEmptyActiveMatch(parsed.teams[0], '4-3-3'),
           tacticalBoard: parsed.tacticalBoard || null
         };
+     
       } else {
         const defaultTeam = {
           id: 'team_u21pvf',
@@ -2219,6 +2221,7 @@
           activeTeamId: defaultTeam.id,
           teams: [defaultTeam],
           tournaments: [],
+          tacticalGroups: [],
           tacticalPresets: [],
           matches: [],
           activeMatch: createEmptyActiveMatch(defaultTeam, '4-3-3'),
@@ -2226,6 +2229,7 @@
         };
         autoFillStartingXI(true);
       }
+
       normalizeAllMatchesData();
       ensureTacticalBoardState();
     }
@@ -3968,6 +3972,7 @@
       tb.activeGroupId = newGroup.id;
       tb.activePresetId = '';
       saveState();
+      if (typeof pushStateToCloud === 'function') pushStateToCloud(true);
       renderTacticalPresetsDropdown();
       showToast(`📂 Đã tạo nhóm "${newGroup.name}"`, 'success');
     }
@@ -3983,6 +3988,7 @@
 
       grp.name = newName;
       saveState();
+      if (typeof pushStateToCloud === 'function') pushStateToCloud(true);
       renderTacticalPresetsDropdown();
       showToast(`✏️ Đã đổi tên nhóm thành "${newName}"`, 'success');
     }
@@ -4016,6 +4022,7 @@
       tb.activeGroupId = newGrpId;
       tb.activePresetId = '';
       saveState();
+      if (typeof pushStateToCloud === 'function') pushStateToCloud(true);
       renderTacticalPresetsDropdown();
       showToast(`📑 Đã nhân bản nhóm "${newName}" (${srcPresets.length} Preset)`, 'success');
     }
@@ -5948,16 +5955,17 @@
             isApplyingRemoteSnapshot = true;
             try {
               const currentTab = state.activeTab || 'lineup';
-              state = {
-                activeTab: currentTab,
-                activeTeamId: remoteState.activeTeamId || remoteState.teams[0].id,
-                teams: remoteState.teams,
-                tournaments: Array.isArray(remoteState.tournaments) ? remoteState.tournaments : [],
-                tacticalPresets: Array.isArray(remoteState.tacticalPresets) ? remoteState.tacticalPresets : [],
-                matches: Array.isArray(remoteState.matches) ? remoteState.matches : [],
-                activeMatch: remoteState.activeMatch || createEmptyActiveMatch(remoteState.teams[0], '4-3-3'),
-                tacticalBoard: remoteState.tacticalBoard || null
-              };
+      state = {
+        activeTab: state.activeTab || remoteState.activeTab || 'lineup',
+        activeTeamId: remoteState.activeTeamId || remoteState.teams[0].id,
+        teams: remoteState.teams,
+        tournaments: Array.isArray(remoteState.tournaments) ? remoteState.tournaments : [],
+        tacticalGroups: Array.isArray(remoteState.tacticalGroups) ? remoteState.tacticalGroups : [],
+        tacticalPresets: Array.isArray(remoteState.tacticalPresets) ? remoteState.tacticalPresets : [],
+        matches: Array.isArray(remoteState.matches) ? remoteState.matches : [],
+        activeMatch: remoteState.activeMatch || createEmptyActiveMatch(remoteState.teams[0], '4-3-3'),
+        tacticalBoard: remoteState.tacticalBoard || null
+      };
               normalizeAllMatchesData();
               ensureTacticalBoardState();
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -6060,6 +6068,7 @@
             activeTeamId: data.activeTeamId || data.teams[0].id,
             teams: data.teams,
             tournaments: Array.isArray(data.tournaments) ? data.tournaments : [],
+            tacticalGroups: Array.isArray(data.tacticalGroups) ? data.tacticalGroups : [],
             tacticalPresets: Array.isArray(data.tacticalPresets) ? data.tacticalPresets : [],
             matches: Array.isArray(data.matches) ? data.matches : [],
             activeMatch: data.activeMatch || createEmptyActiveMatch(data.teams[0], '4-3-3'),
