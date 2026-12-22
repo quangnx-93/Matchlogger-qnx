@@ -530,15 +530,19 @@
 
             <!-- Tactical Drawing & Arrows Toolbar -->
             <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2 shrink-0">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">✏️ Công cụ vẽ mũi tên</span>
-                <div class="flex items-center gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400 truncate">✏️ Vẽ chiến thuật</span>
+                <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-action="undo-tactical-arrow" title="Hoàn tác nét vẽ vừa tạo"
-                    class="h-6 px-2 rounded-md bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600 font-bold text-[10px]">
+                    class="h-6 px-1.5 rounded-md bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-600 font-bold text-[10px]">
                     ↩ Hoàn tác
                   </button>
+                  <button type="button" id="btn-draw-tool-delete" data-action="set-tactical-tool" data-tool="delete" title="Bật chế độ bấm vào từng nét để xóa"
+                    class="h-6 px-1.5 rounded-md bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 border border-slate-600 font-bold text-[10px]">
+                    ✂️ Xóa nét
+                  </button>
                   <button type="button" data-action="clear-tactical-arrows" title="Xóa toàn bộ nét vẽ trên sân"
-                    class="h-6 px-2 rounded-md bg-rose-600/20 hover:bg-rose-600/35 active:scale-95 text-rose-300 border border-rose-500/40 font-bold text-[10px]">
+                    class="h-6 px-1.5 rounded-md bg-rose-600/20 hover:bg-rose-600/35 active:scale-95 text-rose-300 border border-rose-500/40 font-bold text-[10px]">
                     🗑 Xóa hết
                   </button>
                 </div>
@@ -666,7 +670,7 @@
               class="absolute inset-0 w-full h-full z-[5] pointer-events-none overflow-visible"></svg>
 
             <!-- 22 Draggable Tokens + Ball Layer -->
-            <div id="tactical-tokens-layer" class="absolute inset-0 z-10"></div>
+            <div id="tactical-tokens-layer" class="absolute inset-0 z-10 pointer-events-none"></div>
 
             <!-- Subtle Watermark (Shown automatically in Exported PNG) -->
             <div id="tactical-export-watermark" class="hidden pointer-events-none select-none">Built by Trequartist4</div>
@@ -3597,8 +3601,9 @@
     // =========================================================================
     // TAB SA BÀN: INTERACTIVE 22 PLAYERS + BALL + PRESETS
     // =========================================================================
-    let activeTacticalTool = 'move'; // 'move' | 'run' | 'run_curve' | 'pass' | 'pass_curve' | 'dribble'
+    let activeTacticalTool = 'move'; // 'move' | 'delete' | 'run' | 'run_curve' | 'pass' | 'pass_curve' | 'dribble'
     let activeTacticalColor = '#ffffff';
+    let selectedTacticalArrowIdx = -1;
     let draftTacticalArrow = null;
 
     function updateTacticalDrawToolbarUI() {
@@ -3612,6 +3617,17 @@
           : 'h-7 px-1.5 rounded-lg text-[10px] font-black transition flex items-center justify-center gap-1 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700';
       });
 
+      const delBtn = document.getElementById('btn-draw-tool-delete');
+      if (delBtn) {
+        delBtn.className = activeTacticalTool === 'delete'
+          ? 'h-6 px-1.5 rounded-md bg-rose-500 text-white border border-rose-400 font-black text-[10px] shadow'
+          : 'h-6 px-1.5 rounded-md bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 border border-slate-600 font-bold text-[10px]';
+      }
+
+      const tb = ensureTacticalBoardState();
+      const selectedArrow = (tb && tb.arrows && selectedTacticalArrowIdx >= 0) ? tb.arrows[selectedTacticalArrowIdx] : null;
+      const displayColor = selectedArrow ? (selectedArrow.color || activeTacticalColor) : activeTacticalColor;
+
       const colors = [
         { id: 'white', hex: '#ffffff' },
         { id: 'red', hex: '#f43f5e' },
@@ -3621,15 +3637,19 @@
       colors.forEach(c => {
         const btn = document.getElementById(`btn-draw-color-${c.id}`);
         if (!btn) return;
-        const selected = activeTacticalColor.toLowerCase() === c.hex.toLowerCase();
+        const selected = displayColor.toLowerCase() === c.hex.toLowerCase();
         btn.style.transform = selected ? 'scale(1.22)' : 'scale(1)';
         btn.style.borderColor = selected ? '#10b981' : 'rgba(255,255,255,0.35)';
       });
 
       const hintEl = document.getElementById('tactical-draw-hint');
       if (hintEl) {
-        if (activeTacticalTool === 'move') {
-          hintEl.textContent = 'Kéo cầu thủ/bóng hoặc chấm cong';
+        if (activeTacticalTool === 'delete') {
+          hintEl.textContent = 'Chạm vào mũi tên trên sân để xóa';
+        } else if (activeTacticalTool === 'move') {
+          hintEl.textContent = selectedArrow
+            ? 'Kéo 2 đầu/thân nét để sửa • Đổi màu ở trên'
+            : 'Kéo quân cờ hoặc chạm nét vẽ để sửa';
         } else if (activeTacticalTool === 'run_curve' || activeTacticalTool === 'pass_curve') {
           hintEl.textContent = 'Kéo vẽ → Kéo chấm giữa để uốn cong';
         } else {
@@ -3639,15 +3659,21 @@
 
       const tokensLayer = document.getElementById('tactical-tokens-layer');
       if (tokensLayer) {
-        tokensLayer.style.pointerEvents = activeTacticalTool === 'move' ? 'auto' : 'none';
+        // Giữ lớp container luôn pointer-events: none để không chặn thao tác chạm/kéo mũi tên bên dưới
+        tokensLayer.style.pointerEvents = 'none';
+        tokensLayer.querySelectorAll('.tactical-draggable').forEach(el => {
+          el.style.pointerEvents = activeTacticalTool === 'move' ? 'auto' : 'none';
+        });
       }
       const area = document.getElementById('tactical-export-area');
       if (area) {
-        area.style.cursor = activeTacticalTool === 'move' ? 'default' : 'crosshair';
+        if (activeTacticalTool === 'move') area.style.cursor = 'default';
+        else if (activeTacticalTool === 'delete') area.style.cursor = 'not-allowed';
+        else area.style.cursor = 'crosshair';
       }
     }
 
-    // Tính điểm control point (cx, cy) của đường cong Bezier bậc 2 sao cho đỉnh đường cong đi qua đúng điểm giữa (mx, my)
+    // Tính điểm control point (cx, cy) của đường cong Bezier bậc 2 đi qua điểm giữa (mx, my)
     function getQuadraticControlFromMidpoint(x1, y1, mx, my, x2, y2) {
       return {
         cx: 2 * mx - 0.5 * (x1 + x2),
@@ -3670,7 +3696,6 @@
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
         const dist = t * len;
-        // Giảm biên độ ở sát đầu mũi tên để đầu mũi tên thẳng đẹp
         const taper = t > 0.85 ? (1 - t) / 0.15 : (t < 0.1 ? t / 0.1 : 1);
         const offset = Math.sin((dist / wavelength) * Math.PI * 2) * amplitude * taper;
         const px = x1 + ux * dist + nx * offset;
@@ -3680,7 +3705,7 @@
       return d;
     }
 
-    // Tính tọa độ đầu mũi tên (tam giác) tại điểm cuối (x2, y2) theo góc angle
+    // Tính tọa độ đầu mũi tên (tam giác)
     function buildArrowHeadPoints(x2, y2, angle, size = 2.4) {
       const wingAngle = Math.PI / 6.5;
       const p1x = x2 - size * Math.cos(angle - wingAngle);
@@ -3695,87 +3720,215 @@
       const tb = ensureTacticalBoardState();
       if (!svg || !tb) return;
 
+      if (selectedTacticalArrowIdx >= (tb.arrows || []).length) {
+        selectedTacticalArrowIdx = -1;
+      }
+
       const list = [...(tb.arrows || [])];
       if (draftTacticalArrow) list.push(draftTacticalArrow);
+
+      const canInteractArrow = activeTacticalTool === 'move' || activeTacticalTool === 'delete';
+      const arrowCursor = activeTacticalTool === 'delete' ? 'cursor-pointer' : (activeTacticalTool === 'move' ? 'cursor-move' : '');
 
       svg.innerHTML = list.map((ar, idx) => {
         const color = esc(ar.color || '#ffffff');
         const isCurve = ar.type === 'run_curve' || ar.type === 'pass_curve';
         const isDashed = ar.type === 'run' || ar.type === 'run_curve' || ar.type === 'dribble';
         const dashAttr = isDashed ? 'stroke-dasharray="1.8 1.3"' : '';
+        const isSelected = !ar.isDraft && idx === selectedTacticalArrowIdx && activeTacticalTool === 'move';
 
         let pathD = '';
+        let hitPathD = '';
         let endAngle = Math.atan2(ar.y2 - ar.y1, ar.x2 - ar.x1);
-        let handleHtml = '';
+        let handlesHtml = '';
+
+        const mx = typeof ar.mx === 'number' ? ar.mx : (ar.x1 + ar.x2) / 2;
+        const my = typeof ar.my === 'number' ? ar.my : (ar.y1 + ar.y2) / 2;
 
         if (isCurve) {
-          const mx = typeof ar.mx === 'number' ? ar.mx : (ar.x1 + ar.x2) / 2;
-          const my = typeof ar.my === 'number' ? ar.my : (ar.y1 + ar.y2) / 2;
           const { cx, cy } = getQuadraticControlFromMidpoint(ar.x1, ar.y1, mx, my, ar.x2, ar.y2);
           pathD = `M ${ar.x1.toFixed(2)} ${ar.y1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${ar.x2.toFixed(2)} ${ar.y2.toFixed(2)}`;
+          hitPathD = pathD;
           endAngle = Math.atan2(ar.y2 - cy, ar.x2 - cx);
 
-          // Tay cầm chỉnh độ cong ở giữa nét vẽ (chỉ hiện khi không phải nét nháp đang kéo)
           if (!ar.isDraft) {
-            handleHtml = `
-              <circle data-curve-idx="${idx}" cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="1.45"
+            handlesHtml += `
+              <circle data-arrow-idx="${idx}" data-handle-type="mid" cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="1.45"
                 fill="#090d16" stroke="${color}" stroke-width="0.55"
-                class="tactical-curve-handle pointer-events-auto cursor-grab active:cursor-grabbing" />
+                class="tactical-arrow-handle pointer-events-auto touch-none cursor-grab active:cursor-grabbing" />
             `;
           }
         } else if (ar.type === 'dribble') {
           pathD = buildWavySvgPath(ar.x1, ar.y1, ar.x2, ar.y2, 1.05, 3.0);
+          hitPathD = `M ${ar.x1.toFixed(2)} ${ar.y1.toFixed(2)} L ${ar.x2.toFixed(2)} ${ar.y2.toFixed(2)}`;
         } else {
           pathD = `M ${ar.x1.toFixed(2)} ${ar.y1.toFixed(2)} L ${ar.x2.toFixed(2)} ${ar.y2.toFixed(2)}`;
+          hitPathD = pathD;
+        }
+
+        // Khi nét vẽ đang được chọn ở chế độ Move: hiện thêm 2 chấm neo ở điểm đầu & điểm cuối để kéo chỉnh
+        if (isSelected) {
+          handlesHtml += `
+            <circle data-arrow-idx="${idx}" data-handle-type="start" cx="${ar.x1.toFixed(2)}" cy="${ar.y1.toFixed(2)}" r="1.55"
+              fill="#10b981" stroke="#ffffff" stroke-width="0.5"
+              class="tactical-arrow-handle pointer-events-auto touch-none cursor-grab active:cursor-grabbing" />
+            <circle data-arrow-idx="${idx}" data-handle-type="end" cx="${ar.x2.toFixed(2)}" cy="${ar.y2.toFixed(2)}" r="1.55"
+              fill="#10b981" stroke="#ffffff" stroke-width="0.5"
+              class="tactical-arrow-handle pointer-events-auto touch-none cursor-grab active:cursor-grabbing" />
+          `;
         }
 
         const headPts = buildArrowHeadPoints(ar.x2, ar.y2, endAngle, 2.3);
+        const selectionGlow = isSelected
+          ? `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round" />`
+          : '';
+
+        // Vùng chạm tàng hình rộng (stroke-width="4.2") giúp dễ dàng bấm chọn hoặc bấm xóa trên cả điện thoại lẫn chuột
+        const hitArea = (!ar.isDraft && canInteractArrow)
+          ? `<path data-arrow-hit-idx="${idx}" d="${hitPathD}" fill="none" stroke="transparent" stroke-width="4.2" stroke-linecap="round"
+               class="tactical-arrow-hit pointer-events-auto touch-none ${arrowCursor}" />`
+          : '';
 
         return `
           <g>
+            ${selectionGlow}
             <path d="${pathD}" fill="none" stroke="${color}" stroke-width="0.62" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} />
             <polygon points="${headPts}" fill="${color}" />
-            ${handleHtml}
+            ${hitArea}
+            ${handlesHtml}
           </g>
         `;
       }).join('');
 
-      bindCurveHandleDragEvents();
+      bindArrowInteractiveEvents();
     }
 
-    function bindCurveHandleDragEvents() {
+    function bindArrowInteractiveEvents() {
       const svg = document.getElementById('tactical-arrows-layer');
       const area = document.getElementById('tactical-export-area');
       if (!svg || !area) return;
 
-      svg.querySelectorAll('.tactical-curve-handle').forEach(circle => {
-        circle.onpointerdown = (e) => {
+      // 1. Sự kiện bấm vào thân mũi tên (Xóa từng nét hoặc Chọn & Kéo di chuyển cả mũi tên)
+      svg.querySelectorAll('.tactical-arrow-hit').forEach(hitEl => {
+        hitEl.onpointerdown = (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const idx = Number(circle.dataset.curveIdx);
+          const idx = Number(hitEl.dataset.arrowHitIdx);
           const tb = ensureTacticalBoardState();
           if (!tb.arrows || !tb.arrows[idx]) return;
 
-          circle.setPointerCapture(e.pointerId);
+          // Nếu đang bật chế độ Xóa từng nét -> Xóa ngay lập tức!
+          if (activeTacticalTool === 'delete') {
+            tb.arrows.splice(idx, 1);
+            if (selectedTacticalArrowIdx === idx) selectedTacticalArrowIdx = -1;
+            else if (selectedTacticalArrowIdx > idx) selectedTacticalArrowIdx--;
+            saveState();
+            renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
+            return;
+          }
+
+          // Nếu đang ở chế độ Kéo quân -> Chọn mũi tên này & cho phép kéo tịnh tiến cả mũi tên
+          if (activeTacticalTool === 'move') {
+            selectedTacticalArrowIdx = idx;
+            const rect = area.getBoundingClientRect();
+            const startPctX = ((e.clientX - rect.left) / rect.width) * 100;
+            const startPctY = ((e.clientY - rect.top) / rect.height) * 100;
+            const orig = { ...tb.arrows[idx] };
+            let moved = false;
+
+            renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
+
+            const onMove = (ev) => {
+              const r = area.getBoundingClientRect();
+              const curPctX = ((ev.clientX - r.left) / r.width) * 100;
+              const curPctY = ((ev.clientY - r.top) / r.height) * 100;
+              const dx = curPctX - startPctX;
+              const dy = curPctY - startPctY;
+              if (Math.hypot(dx, dy) > 0.4) moved = true;
+
+              const ar = tb.arrows[idx];
+              if (!ar) return;
+              ar.x1 = Number(Math.max(2, Math.min(98, orig.x1 + dx)).toFixed(2));
+              ar.y1 = Number(Math.max(2, Math.min(98, orig.y1 + dy)).toFixed(2));
+              ar.x2 = Number(Math.max(2, Math.min(98, orig.x2 + dx)).toFixed(2));
+              ar.y2 = Number(Math.max(2, Math.min(98, orig.y2 + dy)).toFixed(2));
+              if (typeof orig.mx === 'number') {
+                ar.mx = Number(Math.max(2, Math.min(98, orig.mx + dx)).toFixed(2));
+                ar.my = Number(Math.max(2, Math.min(98, orig.my + dy)).toFixed(2));
+              }
+              renderTacticalArrowsLayer();
+            };
+
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              if (moved) saveState();
+            };
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+          }
+        };
+      });
+
+      // 2. Sự kiện kéo các chấm tròn điều khiển (điểm đầu 'start', điểm cuối 'end', điểm uốn cong 'mid')
+      svg.querySelectorAll('.tactical-arrow-handle').forEach(circle => {
+        circle.onpointerdown = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const idx = Number(circle.dataset.arrowIdx);
+          const handleType = circle.dataset.handleType;
+          const tb = ensureTacticalBoardState();
+          if (!tb.arrows || !tb.arrows[idx]) return;
+
+          selectedTacticalArrowIdx = idx;
 
           const onMove = (ev) => {
             const rect = area.getBoundingClientRect();
-            const pctX = Math.max(2, Math.min(98, ((ev.clientX - rect.left) / rect.width) * 100));
-            const pctY = Math.max(2, Math.min(98, ((ev.clientY - rect.top) / rect.height) * 100));
-            tb.arrows[idx].mx = Number(pctX.toFixed(2));
-            tb.arrows[idx].my = Number(pctY.toFixed(2));
+            const pctX = Number(Math.max(2, Math.min(98, ((ev.clientX - rect.left) / rect.width) * 100)).toFixed(2));
+            const pctY = Number(Math.max(2, Math.min(98, ((ev.clientY - rect.top) / rect.height) * 100)).toFixed(2));
+            const ar = tb.arrows[idx];
+            if (!ar) return;
+
+            if (handleType === 'mid') {
+              ar.mx = pctX;
+              ar.my = pctY;
+            } else if (handleType === 'start') {
+              const oldMidX = (ar.x1 + ar.x2) / 2;
+              const oldMidY = (ar.y1 + ar.y2) / 2;
+              const offsetMx = (typeof ar.mx === 'number' ? ar.mx : oldMidX) - oldMidX;
+              const offsetMy = (typeof ar.my === 'number' ? ar.my : oldMidY) - oldMidY;
+              ar.x1 = pctX;
+              ar.y1 = pctY;
+              ar.mx = Number(((ar.x1 + ar.x2) / 2 + offsetMx).toFixed(2));
+              ar.my = Number(((ar.y1 + ar.y2) / 2 + offsetMy).toFixed(2));
+            } else if (handleType === 'end') {
+              const oldMidX = (ar.x1 + ar.x2) / 2;
+              const oldMidY = (ar.y1 + ar.y2) / 2;
+              const offsetMx = (typeof ar.mx === 'number' ? ar.mx : oldMidX) - oldMidX;
+              const offsetMy = (typeof ar.my === 'number' ? ar.my : oldMidY) - oldMidY;
+              ar.x2 = pctX;
+              ar.y2 = pctY;
+              ar.mx = Number(((ar.x1 + ar.x2) / 2 + offsetMx).toFixed(2));
+              ar.my = Number(((ar.y1 + ar.y2) / 2 + offsetMy).toFixed(2));
+            }
             renderTacticalArrowsLayer();
           };
 
-          const onUp = (ev) => {
-            circle.releasePointerCapture(ev.pointerId);
-            circle.removeEventListener('pointermove', onMove);
-            circle.removeEventListener('pointerup', onUp);
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
             saveState();
           };
 
-          circle.addEventListener('pointermove', onMove);
-          circle.addEventListener('pointerup', onUp);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
         };
       });
     }
@@ -3785,9 +3938,22 @@
       if (!area) return;
 
       area.onpointerdown = (e) => {
-        if (activeTacticalTool === 'move') return;
-        // Bỏ qua nếu đang bấm vào tay cầm chỉnh độ cong
-        if (e.target.closest('.tactical-curve-handle')) return;
+        // Bỏ qua nếu bấm vào quân cờ hoặc tay cầm mũi tên
+        if (e.target.closest('.tactical-draggable') || e.target.closest('.tactical-arrow-handle') || e.target.closest('.tactical-arrow-hit')) {
+          return;
+        }
+
+        // Nếu bấm vào vùng cỏ trống ở chế độ Move -> Bỏ chọn mũi tên hiện tại
+        if (activeTacticalTool === 'move') {
+          if (selectedTacticalArrowIdx !== -1) {
+            selectedTacticalArrowIdx = -1;
+            renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
+          }
+          return;
+        }
+
+        if (activeTacticalTool === 'delete') return;
 
         e.preventDefault();
         const rect = area.getBoundingClientRect();
@@ -3832,10 +3998,12 @@
               delete draftTacticalArrow.isDraft;
               const tb = ensureTacticalBoardState();
               tb.arrows.push(draftTacticalArrow);
+              selectedTacticalArrowIdx = tb.arrows.length - 1;
               saveState();
             }
             draftTacticalArrow = null;
             renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
           }
         };
 
@@ -3863,6 +4031,8 @@
       const layer = document.getElementById('tactical-tokens-layer');
       if (!layer) return;
 
+      const tokenPE = activeTacticalTool === 'move' ? 'pointer-events-auto' : 'pointer-events-none';
+
       const oppHtml = tb.oppTokens.map((ot, idx) => {
         const ring = (ot.isGK || idx === 0) ? 'border-purple-400' : 'border-rose-400';
         const lbl = esc(ot.label || '');
@@ -3870,7 +4040,7 @@
         return `
           <div data-token-type="opp" data-token-idx="${idx}"
             style="left:${ot.x}%; top:${ot.y}%;"
-            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-red-900 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none">
+            class="tactical-draggable ${tokenPE} absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-red-900 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none">
             <svg viewBox="0 0 56 56" class="w-full h-full pointer-events-none">
               <text x="28" y="28" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-weight="800" font-size="${fontSize}">${lbl}</text>
             </svg>
@@ -3886,7 +4056,7 @@
         return `
           <div data-token-type="home" data-token-idx="${idx}"
             style="left:${ht.x}%; top:${ht.y}%;"
-            class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-emerald-700 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing overflow-hidden flex items-center justify-center touch-none">
+            class="tactical-draggable ${tokenPE} absolute -translate-x-1/2 -translate-y-1/2 w-[42px] h-[42px] lg:w-[46px] lg:h-[46px] rounded-full bg-emerald-700 border-[2.5px] ${ring} shadow-lg cursor-grab active:cursor-grabbing overflow-hidden flex items-center justify-center touch-none">
             ${p && p.avatar
               ? `<img src="${esc(p.avatar)}" class="w-full h-full object-cover pointer-events-none" />`
               : `<span class="font-mono font-black text-xs lg:text-sm text-white pointer-events-none">${label}</span>`}
@@ -3897,7 +4067,7 @@
       const ballHtml = `
         <div data-token-type="ball" data-token-idx="0"
           style="left:${tb.ball.x}%; top:${tb.ball.y}%;"
-          class="tactical-draggable absolute -translate-x-1/2 -translate-y-1/2 w-[14px] h-[14px] lg:w-[18px] lg:h-[18px] rounded-full bg-white border-2 border-slate-950 shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none z-20">
+          class="tactical-draggable ${tokenPE} absolute -translate-x-1/2 -translate-y-1/2 w-[14px] h-[14px] lg:w-[18px] lg:h-[18px] rounded-full bg-white border-2 border-slate-950 shadow-lg cursor-grab active:cursor-grabbing flex items-center justify-center touch-none z-20">
           <span class="w-1.5 h-1.5 rounded-full bg-slate-950 pointer-events-none"></span>
         </div>
       `;
@@ -3916,6 +4086,14 @@
           if (activeTacticalTool !== 'move') return;
           e.preventDefault();
           e.stopPropagation();
+
+          // Bỏ chọn mũi tên nếu đang chọn mũi tên mà chuyển sang kéo cầu thủ
+          if (selectedTacticalArrowIdx !== -1) {
+            selectedTacticalArrowIdx = -1;
+            renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
+          }
+
           const type = el.dataset.tokenType;
           const idx = Number(el.dataset.tokenIdx);
           const startX = e.clientX;
@@ -6343,18 +6521,31 @@
           break;
         case 'set-tactical-tool':
           activeTacticalTool = target.dataset.tool || 'move';
+          if (activeTacticalTool !== 'move') selectedTacticalArrowIdx = -1;
+          renderTacticalArrowsLayer();
           updateTacticalDrawToolbarUI();
           break;
-        case 'set-tactical-color':
-          activeTacticalColor = target.dataset.color || '#ffffff';
+        case 'set-tactical-color': {
+          const newColor = target.dataset.color || '#ffffff';
+          activeTacticalColor = newColor;
+          const tb = ensureTacticalBoardState();
+          // Nếu đang chọn 1 mũi tên trên sân thì đổi màu trực tiếp cho mũi tên đó luôn
+          if (activeTacticalTool === 'move' && selectedTacticalArrowIdx >= 0 && tb.arrows?.[selectedTacticalArrowIdx]) {
+            tb.arrows[selectedTacticalArrowIdx].color = newColor;
+            saveState();
+            renderTacticalArrowsLayer();
+          }
           updateTacticalDrawToolbarUI();
           break;
+        }
         case 'undo-tactical-arrow': {
           const tb = ensureTacticalBoardState();
           if (tb.arrows && tb.arrows.length > 0) {
             tb.arrows.pop();
+            if (selectedTacticalArrowIdx >= tb.arrows.length) selectedTacticalArrowIdx = -1;
             saveState();
             renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
           }
           break;
         }
@@ -6362,8 +6553,10 @@
           const tb = ensureTacticalBoardState();
           if (tb.arrows && tb.arrows.length > 0) {
             tb.arrows = [];
+            selectedTacticalArrowIdx = -1;
             saveState();
             renderTacticalArrowsLayer();
+            updateTacticalDrawToolbarUI();
             showToast('🗑 Đã xóa toàn bộ nét vẽ trên sa bàn', 'info');
           }
           break;
@@ -6675,6 +6868,20 @@
           pstatGaOnly = target.dataset.gaonly === '1';
           renderPlayerStatsModal();
           break;
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && state.activeTab === 'tactical' && activeTacticalTool === 'move' && selectedTacticalArrowIdx >= 0) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+        const tb = ensureTacticalBoardState();
+        if (tb.arrows?.[selectedTacticalArrowIdx]) {
+          tb.arrows.splice(selectedTacticalArrowIdx, 1);
+          selectedTacticalArrowIdx = -1;
+          saveState();
+          renderTacticalArrowsLayer();
+          updateTacticalDrawToolbarUI();
+        }
       }
     });
 
