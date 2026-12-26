@@ -1480,6 +1480,10 @@
             class="h-8 rounded-lg bg-slate-800 border border-slate-700 text-sky-400 font-extrabold text-[10px]">
             Xuất Excel
           </button>
+<button type="button" data-action="export-match-report-img"
+  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] flex items-center gap-1.5 transition shadow">
+  📸 Xuất ảnh
+</button>
           <button type="button" data-action="detail-delete-match"
             class="h-8 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-400 font-extrabold text-[10px]">
             Xóa trận
@@ -5682,6 +5686,8 @@
           </table>
         </div>
       `;
+const btnExportImg = document.querySelector('[data-action="export-match-report-img"]');
+if (btnExportImg) btnExportImg.dataset.matchId = m.id;
       openModal('modal-match-detail');
     }
 
@@ -6262,92 +6268,6 @@ function connectUserVault(uid) {
   });
 }
 
-    function connectCloudRoom(roomCode, silent = false) {
-      const cleanRoom = (roomCode || '').trim() || DEFAULT_SYNC_VAULT;
-      localStorage.setItem(ROOM_STORAGE_KEY, cleanRoom);
-      const roomLbl = document.getElementById('cloud-current-room-label');
-      if (roomLbl) roomLbl.textContent = cleanRoom;
-
-      if (!firebaseDb) {
-        setCloudStatus(
-          'offline',
-          'Lưu cục bộ',
-          'Hãy dán apiKey vào DEFAULT_FIREBASE_CONFIG để đồng bộ đám mây'
-        );
-        if (!silent) {
-          showToast('Đã lưu mã phòng cục bộ. Cần điền DEFAULT_FIREBASE_CONFIG để đồng bộ online!', 'warning');
-        }
-        return;
-      }
-
-      if (firebaseRoomRef) {
-        firebaseRoomRef.off();
-      }
-
-      const safePath = sanitizeFirebaseRoomKey(cleanRoom);
-      firebaseRoomRef = firebaseDb.ref(`matchlogger_rooms/${safePath}`);
-      setCloudStatus('connecting', 'Đang kết nối...', `Đang kết nối phòng "${cleanRoom}"...`);
-
-      firebaseRoomRef.on(
-        'value',
-        (snapshot) => {
-          const remotePayload = snapshot.val();
-          if (!remotePayload) {
-            pushStateToCloud(true);
-setCloudStatus('connected', 'Đã đồng bộ', 'Đang đồng bộ Cloud cá nhân • Bảo mật theo tài khoản');
-            if (!silent) showToast(`☁️ Đã khởi tạo phòng "${cleanRoom}" trên Firebase!`, 'success');
-            return;
-          }
-
-          if (remotePayload.updatedBy === CLIENT_SESSION_ID) {
-setCloudStatus('connected', 'Đã đồng bộ', 'Đang đồng bộ Cloud cá nhân • Bảo mật theo tài khoản');
-            return;
-          }
-
-          const remoteState = remotePayload.state;
-          if (remoteState && Array.isArray(remoteState.teams) && remoteState.teams.length > 0) {
-            isApplyingRemoteSnapshot = true;
-            try {
-              const currentTab = state.activeTab || 'lineup';
-      state = {
-        activeTab: state.activeTab || remoteState.activeTab || 'lineup',
-        activeTeamId: remoteState.activeTeamId || remoteState.teams[0].id,
-        teams: remoteState.teams,
-        tournaments: Array.isArray(remoteState.tournaments) ? remoteState.tournaments : [],
-        tacticalGroups: Array.isArray(remoteState.tacticalGroups) ? remoteState.tacticalGroups : [],
-        tacticalPresets: Array.isArray(remoteState.tacticalPresets) ? remoteState.tacticalPresets : [],
-        matches: Array.isArray(remoteState.matches) ? remoteState.matches : [],
-        activeMatch: remoteState.activeMatch || createEmptyActiveMatch(remoteState.teams[0], '4-3-3'),
-        tacticalBoard: remoteState.tacticalBoard || null
-      };
-              normalizeAllMatchesData();
-              ensureTacticalBoardState();
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              renderTeamHeader();
-              switchTab(state.activeTab);
-            } finally {
-              isApplyingRemoteSnapshot = false;
-            }
-          }
-
-setCloudStatus('connected', 'Đã đồng bộ', 'Đang đồng bộ Cloud cá nhân • Bảo mật theo tài khoản');
-          if (!silent) showToast(`☁️ Đã kết nối phòng đồng bộ "${cleanRoom}"`, 'success');
-        },
-        (err) => {
-          console.error('Firebase sync error:', err);
-          setCloudStatus('error', 'Lỗi đồng bộ', 'Không thể đọc dữ liệu Firebase (kiểm tra Rules / mạng)');
-          if (!silent) showToast('Lỗi đồng bộ Firebase: ' + (err.message || err), 'danger');
-        }
-      );
-    }
-
-    function scheduleCloudSync() {
-      if (!firebaseDb || !firebaseRoomRef || isApplyingRemoteSnapshot) return;
-      if (cloudPushTimer) clearTimeout(cloudPushTimer);
-      cloudPushTimer = setTimeout(() => {
-        pushStateToCloud(true);
-      }, 120);
-    }
 
       function pushStateToCloud(silent = false) {
       if (!firebaseDb || !firebaseRoomRef) {
@@ -6472,6 +6392,11 @@ case 'google-login':
 case 'firebase-logout':
   signOutFirebase();
   break;
+case 'export-match-report-img': {
+  const mId = e.target.closest('[data-match-id]')?.dataset.matchId;
+  if (mId) exportMatchReportImage(mId);
+  break;
+}
         case 'force-push-cloud':
           saveState();
           pushStateToCloud(false);
@@ -7124,6 +7049,523 @@ case 'firebase-logout':
         renderTacticalPresetsDropdown();
       }
     });
-  </script>
+// Tải ảnh Base64/URL thành HTMLImageElement (hỗ trợ lỗi/trống an toàn)
+function loadImgSafe(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    if (!src.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+// Vẽ hình chữ nhật bo góc trên Canvas
+function roundRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+// Vẽ pill nền tối cho badge sự kiện (bàn thắng, kiến tạo, thẻ, thay người)
+function drawBadgePill(ctx, cx, cy, w, h, bgColor = 'rgba(15, 23, 42, 0.94)', borderColor = 'rgba(255,255,255,0.22)') {
+  ctx.save();
+  roundRectPath(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  if (borderColor) {
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = borderColor;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Hàm chính: Xuất ảnh Báo cáo Sau trận (Phương án 1 - Tách thanh Dự bị vào sân ở đáy)
+async function exportMatchReportImage(matchId) {
+  const match = (state.matches || []).find(m => String(m.id) === String(matchId));
+  if (!match) return showToast('Không tìm thấy dữ liệu trận đấu!', 'danger');
+
+  showToast('⏳ Đang kết xuất ảnh báo cáo chất lượng cao...', 'info');
+
+  const team = (state.teams || []).find(t => t.id === match.teamId) || state.teams[0];
+  const playersMap = {};
+  (team?.players || []).forEach(p => { playersMap[p.id] = p; });
+
+  // Tra tên giải đấu từ state.tournaments
+  const tour = (state.tournaments || []).find(t => t.id === match.tournamentId);
+  const tourText = (
+    tour?.name ||
+    match.tournamentName ||
+    (match.matchType === 'friendly' ? 'GIAO HỮU' : 'GIẢI ĐẤU')
+  ).toUpperCase();
+
+  // Tổng hợp sự kiện, tỷ số và thay người từ match.events
+  const pStats = {};
+  const ensureStat = (pid) => {
+    if (!pStats[pid]) pStats[pid] = { goals: 0, assists: 0, yc: 0, rc: 0 };
+    return pStats[pid];
+  };
+
+  let goalsFor = 0;
+  let goalsAgainst = 0;
+  const subsList = [];
+
+  (match.events || []).forEach(ev => {
+    if (ev.type === 'goal') {
+      goalsFor++;
+      const sId = ev.scorerId || ev.playerId;
+      if (sId) ensureStat(sId).goals++;
+      if (ev.assistId) ensureStat(ev.assistId).assists++;
+    } else if (ev.type === 'assist' && (ev.assistId || ev.playerId)) {
+      ensureStat(ev.assistId || ev.playerId).assists++;
+    } else if (ev.type === 'conceded' || ev.type === 'opp_goal' || ev.type === 'opponent_goal') {
+      goalsAgainst++;
+    } else if (ev.type === 'yellow' && ev.playerId) {
+      ensureStat(ev.playerId).yc++;
+    } else if (ev.type === 'red' && ev.playerId) {
+      ensureStat(ev.playerId).rc++;
+    } else if (ev.type === 'sub' && ev.playerOutId && ev.playerInId) {
+      subsList.push({
+        outPlayerId: ev.playerOutId,
+        inPlayerId: ev.playerInId,
+        minute: ev.minute
+      });
+    }
+  });
+
+  // Sắp xếp danh sách thay người theo thứ tự phút tăng dần
+  subsList.sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+
+  const validSubs = subsList.filter(s => playersMap[s.inPlayerId]);
+  const hasSubsPanel = validSubs.length > 0;
+
+  const scoreFor = match.scoreFor ?? goalsFor;
+  const scoreAgainst = match.scoreAgainst ?? goalsAgainst;
+
+  // Khởi tạo Canvas: tự động mở rộng chiều cao khi có thanh Dự bị vào sân ở đáy
+  const W = 1280;
+  const subsPanelH = hasSubsPanel ? 168 : 0;
+  const H = 1240 + (hasSubsPanel ? subsPanelH + 20 : 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // 1. NỀN TỔNG THỂ (Xanh rừng đậm sang trọng)
+  ctx.fillStyle = '#062c1c';
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. HEADER CARD PHÍA TRÊN
+  const hx = 28, hy = 24, hw = W - 56, hh = 96;
+  ctx.save();
+  roundRectPath(ctx, hx, hy, hw, hh, 16);
+  ctx.fillStyle = '#0f172a';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.stroke();
+  ctx.restore();
+
+  // Badge giải đấu (màu vàng hổ phách)
+  ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+  const tw = ctx.measureText(tourText).width + 38;
+  roundRectPath(ctx, hx + 22, hy + 24, tw, 48, 12);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tourText, hx + 22 + tw / 2, hy + 49);
+
+  // Tên trận đấu + Tỷ số nổi bật
+  const teamName = team?.name || 'Đội nhà';
+  const oppName = match.opponent || 'Đối thủ';
+  const scoreStr = `${scoreFor} - ${scoreAgainst}`;
+  const formationStr = match.formation || '4-3-3';
+  const titleX = hx + 22 + tw + 24;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${teamName}  ${scoreStr}  ${oppName}`, titleX, hy + 38);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`Sơ đồ: ${formationStr}`, titleX, hy + 70);
+
+  // Ngày thi đấu bên phải Header
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`Ngày: ${match.date || '—'}`, hx + hw - 28, hy + 49);
+
+  // 3. SÂN CỎ BÓNG ĐÁ (Cân đối, rộng thoáng cho 11 cầu thủ đá chính)
+  const px = 36, py = 142, pw = W - 72, ph = 1062;
+  ctx.save();
+  roundRectPath(ctx, px, py, pw, ph, 12);
+  ctx.clip();
+
+  const stripes = 10;
+  const sh = ph / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#116530' : '#0f5629';
+    ctx.fillRect(px, py + i * sh, pw, sh + 1);
+  }
+  ctx.restore();
+
+  // Đường kẻ sân
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(px, py, pw, ph);
+
+  // Vạch giữa sân & Vòng tròn giữa sân
+  const midY = py + ph / 2;
+  ctx.beginPath();
+  ctx.moveTo(px, midY);
+  ctx.lineTo(px + pw, midY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(px + pw / 2, midY, 126, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(px + pw / 2, midY, 6, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fill();
+
+  // Vòng cấm địa trên & dưới
+  const boxW = pw * 0.52, boxH = ph * 0.16;
+  const smW = pw * 0.24, smH = ph * 0.065;
+  ctx.strokeRect(px + (pw - boxW) / 2, py, boxW, boxH);
+  ctx.strokeRect(px + (pw - smW) / 2, py, smW, smH);
+  ctx.strokeRect(px + (pw - boxW) / 2, py + ph - boxH, boxW, boxH);
+  ctx.strokeRect(px + (pw - smW) / 2, py + ph - smH, smW, smH);
+
+  // Cung góc sân
+  const cR = 22;
+  [[px, py, 0, 0.5], [px + pw, py, 0.5, 1], [px + pw, py + ph, 1, 1.5], [px, py + ph, 1.5, 2]].forEach(([cx, cy, s, e]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, cR, s * Math.PI, e * Math.PI);
+    ctx.stroke();
+  });
+
+  // 4. VẼ 11 CẦU THỦ ĐÁ CHÍNH (THẲNG HÀNG, CÂN ĐỐI 100%)
+  const starters = Array.isArray(match.starters) ? match.starters : (match.startingLineup || []);
+
+  const rowsMap = {};
+  starters.forEach(slot => {
+    const rIdx = typeof slot.row === 'number' ? slot.row : 2;
+    if (!rowsMap[rIdx]) rowsMap[rIdx] = [];
+    rowsMap[rIdx].push(slot);
+  });
+
+  const rowKeys = Object.keys(rowsMap).map(Number).sort((a, b) => a - b);
+  const topY = py + ph * 0.115;
+  const bottomY = py + ph * 0.87;
+
+  for (const rIdx of rowKeys) {
+    const list = rowsMap[rIdx];
+    const yRatio = rowKeys.length > 1 ? rowKeys.indexOf(rIdx) / (rowKeys.length - 1) : 0.5;
+    const cy = topY + yRatio * (bottomY - topY);
+
+    for (let i = 0; i < list.length; i++) {
+      const slot = list[i];
+      const p = playersMap[slot.playerId];
+      if (!p) continue;
+
+      let xPct = 50;
+      if (list.length === 2) {
+        xPct = i === 0 ? 31 : 69;
+      } else if (list.length === 3) {
+        xPct = [18, 50, 82][i];
+      } else if (list.length === 4) {
+        xPct = [14, 38, 62, 86][i];
+      } else if (list.length >= 5) {
+        xPct = 10 + (80 * i) / (list.length - 1);
+      }
+
+      const cx = px + (xPct / 100) * pw;
+      const subOutEvent = validSubs.find(s => s.outPlayerId === p.id);
+
+      await drawPlayerNode(ctx, p, cx, cy, 46, pStats[p.id], false);
+
+      // Nếu cầu thủ bị thay ra: gắn 1 pill nhỏ gọn "↓ XX'" ngay dưới hộp tên
+      if (subOutEvent) {
+        const outText = `↓ ${subOutEvent.minute || ''}'`;
+        ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+        const pillW = ctx.measureText(outText).width + 16;
+        const pillH = 22;
+        const pillY = cy + 46 + 29 + 14;
+        drawBadgePill(ctx, cx, pillY, pillW, pillH, 'rgba(15, 23, 42, 0.94)', 'rgba(248, 113, 113, 0.72)');
+        ctx.fillStyle = '#fca5a5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(outText, cx, pillY + 1);
+      }
+    }
+  }
+
+  // Watermark góc dưới phải sân cỏ
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  ctx.font = '400 15px "Pacifico", cursive';
+  ctx.fillText('Built by Trequartist4', px + pw - 24, py + ph - 22);
+
+  // 5. THANH "DỰ BỊ VÀO SÂN" RIÊNG Ở ĐÁY ẢNH
+  if (hasSubsPanel) {
+    const sy = py + ph + 20;
+    const sx = 28;
+    const sw = W - 56;
+
+    ctx.save();
+    roundRectPath(ctx, sx, sy, sw, subsPanelH, 16);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.stroke();
+    ctx.restore();
+
+    // Tiêu đề khu vực Dự bị vào sân
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '900 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`⇄  DỰ BỊ VÀO SÂN (${validSubs.length})`, sx + 26, sy + 28);
+
+    // Đường kẻ mảnh phân cách tiêu đề
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(sx + 24, sy + 48);
+    ctx.lineTo(sx + sw - 24, sy + 48);
+    ctx.stroke();
+
+    // Dàn ngang các thẻ cầu thủ dự bị vào sân
+    const cardGap = 14;
+    const innerW = sw - 48;
+    const cols = validSubs.length;
+    const cardW = Math.min(248, (innerW - cardGap * (cols - 1)) / cols);
+    const totalCardsW = cardW * cols + cardGap * (cols - 1);
+    const startX = sx + (sw - totalCardsW) / 2;
+    const cardY = sy + 60;
+    const cardH = 92;
+
+    for (let i = 0; i < cols; i++) {
+      const s = validSubs[i];
+      const subP = playersMap[s.inPlayerId];
+      const outP = playersMap[s.outPlayerId];
+      const st = pStats[subP.id];
+      const cxCard = startX + i * (cardW + cardGap);
+
+      // Khung card dự bị
+      ctx.save();
+      roundRectPath(ctx, cxCard, cardY, cardW, cardH, 12);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.stroke();
+      ctx.restore();
+
+      // Avatar tròn nhỏ của cầu thủ vào sân
+      const avR = 26;
+      const avX = cxCard + 36;
+      const avY = cardY + cardH / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avX, avY, avR, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      const img = await loadImgSafe(subP.avatar);
+      if (img) {
+        const scale = Math.max((avR * 2) / img.width, (avR * 2) / img.height);
+        ctx.drawImage(img, avX - (img.width * scale) / 2, avY - (img.height * scale) / 2, img.width * scale, img.height * scale);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '900 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(subP.number ?? ''), avX, avY);
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(avX, avY, avR, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+
+      // Badge số áo vàng nhỏ góc trên avatar
+      roundRectPath(ctx, avX - 15, avY - avR - 8, 30, 17, 5);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(subP.number ?? ''), avX, avY - avR + 1);
+
+      // Thông tin chữ bên phải avatar
+      const textX = avX + avR + 12;
+      const maxTextW = cxCard + cardW - textX - 10;
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#34d399';
+      ctx.font = '800 12px system-ui, sans-serif';
+      let evBadges = `↑ ${s.minute || ''}'`;
+      if (st?.goals > 0) evBadges += `  ⚽${st.goals > 1 ? st.goals : ''}`;
+      if (st?.assists > 0) evBadges += `  KT`;
+      if (st?.yc > 0) evBadges += `  🟨`;
+      if (st?.rc > 0) evBadges += `  🟥`;
+      ctx.fillText(evBadges, textX, cardY + 24, maxTextW);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillText(subP.name || '', textX, cardY + 48, maxTextW);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.fillText(`Thay: ${outP ? outP.name : '—'}`, textX, cardY + 71, maxTextW);
+    }
+  }
+
+  // Xuất file PNG tải về máy
+  const link = document.createElement('a');
+  const safeName = `${teamName}_vs_${oppName}_${match.date || 'match'}`.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF-]+/g, '_');
+  link.download = `BaoCao_${safeName}.png`;
+  link.href = canvas.toDataURL('image/png', 1.0);
+  link.click();
+
+  showToast('✅ Đã xuất ảnh báo cáo sau trận!', 'success');
+}
+
+// Hàm phụ: Vẽ 1 cầu thủ (avatar tròn + số áo + tên + pill sự kiện có nền)
+async function drawPlayerNode(ctx, p, cx, cy, r, stat, isSub) {
+  // Bóng đổ nhẹ
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy + 4, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fill();
+  ctx.restore();
+
+  // Hình tròn nền trắng + avatar
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.clip();
+
+  const img = await loadImgSafe(p.avatar);
+  if (img) {
+    const scale = Math.max((r * 2) / img.width, (r * 2) / img.height);
+    const iw = img.width * scale;
+    const ih = img.height * scale;
+    ctx.drawImage(img, cx - iw / 2, cy - ih / 2, iw, ih);
+  } else {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = `900 ${Math.round(r * 0.7)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(p.number ?? ''), cx, cy);
+  }
+  ctx.restore();
+
+  // Viền ngoài sắc nét
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.lineWidth = isSub ? 2.5 : 3.5;
+  ctx.strokeStyle = isSub ? '#e2e8f0' : '#ffffff';
+  ctx.stroke();
+
+  // Badge số áo màu vàng phía trên
+  const bw = isSub ? 36 : 48, bh = isSub ? 22 : 28;
+  roundRectPath(ctx, cx - bw / 2, cy - r - bh / 2 + 2, bw, bh, 7);
+  ctx.fillStyle = '#facc15';
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `900 ${isSub ? 13 : 18}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(p.number ?? ''), cx, cy - r + 3);
+
+  // Pill tên cầu thủ phía dưới
+  const name = p.name || '';
+  ctx.font = `800 ${isSub ? 13 : 16}px system-ui, sans-serif`;
+  const nw = ctx.measureText(name).width + (isSub ? 16 : 22);
+  const nh = isSub ? 24 : 29;
+  roundRectPath(ctx, cx - nw / 2, cy + r - 3, nw, nh, 8);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(name, cx, cy + r - 3 + nh / 2 + 1);
+
+  // Sự kiện có NỀN TỐI BO TRÒN (bàn thắng, kiến tạo, thẻ vàng/đỏ)
+  if (stat) {
+    let badgeX = cx - r - 20;
+    const badgeY = cy - r + 14;
+    const drawIconBox = (w, h, borderColor, drawFn) => {
+      drawBadgePill(ctx, badgeX, badgeY, w, h, 'rgba(15, 23, 42, 0.95)', borderColor);
+      drawFn(badgeX, badgeY);
+      badgeX -= (w + 6);
+    };
+
+    if (stat.yc > 0) {
+      drawIconBox(24, 28, 'rgba(250, 204, 21, 0.7)', (x, y) => {
+        roundRectPath(ctx, x - 6, y - 9, 12, 18, 2);
+        ctx.fillStyle = '#facc15';
+        ctx.fill();
+      });
+    }
+    if (stat.rc > 0) {
+      drawIconBox(24, 28, 'rgba(239, 68, 68, 0.75)', (x, y) => {
+        roundRectPath(ctx, x - 6, y - 9, 12, 18, 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+      });
+    }
+    if (stat.goals > 0) {
+      const gText = stat.goals > 1 ? `⚽${stat.goals}` : '⚽';
+      ctx.font = '800 12px system-ui, sans-serif';
+      const gw = ctx.measureText(gText).width + 14;
+      drawIconBox(Math.max(28, gw), 28, 'rgba(52, 211, 153, 0.75)', (x, y) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(gText, x, y + 1);
+      });
+    }
+    if (stat.assists > 0) {
+      const aText = stat.assists > 1 ? `KT${stat.assists}` : 'KT';
+      ctx.font = '800 13px system-ui, sans-serif';
+      const aw = ctx.measureText(aText).width + 14;
+      drawIconBox(Math.max(30, aw), 28, 'rgba(248, 113, 113, 0.75)', (x, y) => {
+        ctx.fillStyle = '#C847EB';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(aText, x, y + 1);
+      });
+    }
+  }
+}
+</script>
 </body>
 </html>
