@@ -2310,7 +2310,16 @@
       normalizeAllMatchesData();
       ensureTacticalBoardState();
     }
-
+let cloudSyncTimer = null;
+function scheduleCloudSync(delay = 500) {
+  if (typeof isApplyingRemoteSnapshot !== 'undefined' && isApplyingRemoteSnapshot) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    if (typeof pushStateToCloud === 'function' && firebaseRoomRef) {
+      pushStateToCloud(false);
+    }
+  }, delay);
+}
     function saveState(skipCloud = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
