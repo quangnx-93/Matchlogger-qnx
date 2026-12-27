@@ -27,10 +27,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
-  <!-- Fonts: Inter, Be Vietnam Pro, JetBrains Mono & Pacifico -->
+  <!-- Fonts: Montserrat, Be Vietnam Pro, JetBrains Mono & Pacifico -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
 
   <script>
     if (typeof tailwind !== 'undefined') {
@@ -1013,23 +1013,23 @@
             </div>
           </section>
 
-          <section class="grid grid-cols-4 lg:grid-cols-2 gap-1.5">
+          <section class="grid grid-cols-4 lg:grid-cols-3 gap-1.5">
             <div class="bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 text-center">
               <div class="text-[9px] font-extrabold uppercase text-slate-400">Số trận</div>
               <div id="dash-kpi-matches" class="text-base font-black text-white tabular-nums mt-0.5">0</div>
             </div>
             <div class="bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 text-center">
-              <div class="text-[9px] font-extrabold uppercase text-slate-400">T - H - B</div>
+              <div class="text-[9px] font-extrabold uppercase text-slate-400">Thắng - Hoà - Bại</div>
               <div id="dash-kpi-wdl" class="text-xs font-black text-emerald-400 tabular-nums mt-1">0-0-0</div>
             </div>
             <div class="bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 text-center">
-              <div class="text-[9px] font-extrabold uppercase text-slate-400">BT / BB</div>
+              <div class="text-[9px] font-extrabold uppercase text-slate-400">Bàn thắng / Bàn thua</div>
               <div id="dash-kpi-goals" class="text-sm font-black text-amber-400 tabular-nums mt-0.5">0 / 0</div>
             </div>
-            <div class="bg-slate-800/85 border border-slate-700/80 rounded-xl p-2 text-center">
-              <div class="text-[9px] font-extrabold uppercase text-slate-400">Tổng phút</div>
-              <div id="dash-kpi-total-mins" class="text-sm font-black text-sky-400 tabular-nums mt-0.5">0'</div>
-            </div>
+
+
+
+
           </section>
 
           <section class="bg-slate-800/85 border border-slate-700/80 rounded-xl p-2.5 space-y-2 shadow">
@@ -1037,39 +1037,87 @@
               <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
                 ★ Top 5 Ghi bàn & Kiến tạo (G/A)
               </h3>
-              <span class="text-[9px] font-bold text-slate-400">Bàn + Kiến tạo</span>
+              <span class="text-[9px] font-bold text-slate-400">Bàn + Kiến tạo, Hiệu suất/90'</span>
             </div>
             <div id="dash-top-ga" class="space-y-1.5"></div>
           </section>
+
+          <!-- PHÂN BỔ BÀN THẮNG & BÀN THUA THEO TIMELINE 90 PHÚT -->
+<div class="bg-slate-800/85 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+  <!-- Tiêu đề + Chú thích -->
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 min-w-0">
+      <span class="text-emerald-400 text-S">⏱</span>
+      <h3 class="text-[11px] font-black uppercase tracking-wide text-emerald-400 truncate">
+        Phân bổ Bàn thắng / Bàn thua
+      </h3>
+    </div>
+    <div class="flex items-center gap-2.5 shrink-0 text-[10px] font-bold">
+      <span class="flex items-center gap-1 text-emerald-400">
+        <span class="w-2 h-2 rounded-sm bg-emerald-500 inline-block"></span>Bàn thắng
+      </span>
+      <span class="flex items-center gap-1 text-rose-400">
+        <span class="w-2 h-2 rounded-sm bg-rose-500 inline-block"></span>Bàn thua
+      </span>
+    </div>
+  </div>
+
+  <!-- Biểu đồ 6 cột khung 15 phút -->
+  <div id="dash-goal-timing-chart" class="pt-1">
+    <!-- JS sẽ tự động render vào đây -->
+  </div>
+
+  <!-- Tóm tắt nhanh Hiệp 1 / Hiệp 2 -->
+  <div id="dash-goal-timing-summary" class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-800/80 text-[10px]">
+    <!-- JS sẽ tự động render vào đây -->
+  </div>
+</div>
         </div>
+
+
 
         <section class="bg-slate-800/85 border border-slate-700/80 rounded-xl overflow-hidden shadow lg:col-span-8">
           <div class="px-3 py-2 border-b border-slate-700/80 flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-white">Bảng Thống Kê Toàn Đội</h3>
-              <p class="text-[9px] text-slate-400">Chạm tiêu đề cột để sắp xếp • Chạm cầu thủ để xem chi tiết</p>
-            </div>
-            <button type="button" data-action="export-dash-csv"
-              class="h-7 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px] shrink-0">
-              📊 Xuất CSV Tổng Hợp
-            </button>
-          </div>
+             <!-- Bên trái: Tiêu đề -->
+  <div>
+    <h3>BẢNG THỐNG KÊ TOÀN ĐỘI</h3>
+  </div>
+
+  <!-- Bên phải: Gom cả 2 nút vào chung 1 div -->
+  <div class="flex items-center gap-2 no-export shrink-0">
+    <button type="button" id="btn-export-dash-img"
+      class="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-black text-[11px] flex items-center gap-1.5 transition shadow-lg shadow-indigo-600/20">
+      📸 Xuất ảnh Dashboard
+    </button>
+    <button type="button" data-action="export-all-csv" id="btn-export-all-csv"
+      class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] flex items-center gap-1.5 transition">
+      📊 Xuất CSV Tổng Hợp
+    </button>
+  </div>
+</div>
 
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[560px]">
               <thead>
                 <tr class="bg-slate-950 text-[9px] font-extrabold uppercase text-slate-400 border-b border-slate-700 select-none">
                   <th class="py-2 px-2.5 sticky left-0 bg-slate-950 z-10 cursor-pointer hover:text-white" data-action="sort-dash-table" data-key="name">Cầu thủ <span id="sort-ind-name"></span></th>
-                  <th class="py-2 px-1.5 text-center cursor-pointer hover:text-white" data-action="sort-dash-table" data-key="pos">VT <span id="sort-ind-pos"></span></th>
-                  <th class="py-2 px-1.5 text-center cursor-pointer hover:text-white" data-action="sort-dash-table" data-key="apps">Trận <span id="sort-ind-apps"></span></th>
-                  <th class="py-2 px-1.5 text-center text-emerald-400 cursor-pointer" data-action="sort-dash-table" data-key="starts">Chính <span id="sort-ind-starts"></span></th>
-                  <th class="py-2 px-1.5 text-center text-amber-300 cursor-pointer" data-action="sort-dash-table" data-key="subIns">Dự bị <span id="sort-ind-subIns"></span></th>
+                  <th class="py-2 px-1.5 text-center cursor-pointer text-white" data-action="sort-dash-table" data-key="pos">VT <span id="sort-ind-pos"></span></th>
+                  <th class="py-2 px-1.5 text-center cursor-pointer text-amber-400" data-action="sort-dash-table" data-key="apps">Trận <span id="sort-ind-apps"></span></th>
+                  <th class="py-2 px-1.5 text-center text-white cursor-pointer" data-action="sort-dash-table" data-key="starts">Chính <span id="sort-ind-starts"></span></th>
+                  <th class="py-2 px-1.5 text-center text-slate-300 cursor-pointer" data-action="sort-dash-table" data-key="subIns">Dự bị <span id="sort-ind-subIns"></span></th>
                   <th class="py-2 px-1.5 text-center text-amber-400 cursor-pointer" data-action="sort-dash-table" data-key="totalMins">Tổng phút <span id="sort-ind-totalMins">▼</span></th>
-                  <th class="py-2 px-1.5 text-center text-emerald-300 cursor-pointer" data-action="sort-dash-table" data-key="starterMins">Phút chính <span id="sort-ind-starterMins"></span></th>
+                  <th class="py-2 px-1.5 text-center text-white cursor-pointer" data-action="sort-dash-table" data-key="starterMins">Phút chính <span id="sort-ind-starterMins"></span></th>
                   <th class="py-2 px-1.5 text-center text-slate-300 cursor-pointer" data-action="sort-dash-table" data-key="subMins">Phút dự bị <span id="sort-ind-subMins"></span></th>
                   <th class="py-2 px-1.5 text-center text-emerald-400 cursor-pointer" data-action="sort-dash-table" data-key="goals">Bàn <span id="sort-ind-goals"></span></th>
                   <th class="py-2 px-1.5 text-center text-sky-400 cursor-pointer" data-action="sort-dash-table" data-key="assists">Kiến tạo <span id="sort-ind-assists"></span></th>
-                  <th id="dash-th-yellow" class="hidden py-2 px-2.5 text-center text-yellow-400 cursor-pointer" data-action="sort-dash-table" data-key="yellowCards">TV <span id="sort-ind-yellowCards"></span></th>
+<th class="py-2 px-1.5 text-center cursor-pointer hover:text-white select-none"
+  style="color: #d8b4fe;"
+  data-action="sort-dash-table"
+  data-key="gaPer90"
+  title="Hiệu suất (Bàn + Kiến tạo) trung bình mỗi 90 phút">
+  G+A/90' <span id="sort-ind-gaPer90"></span>
+</th>
+                  <th id="dash-th-yellow" class="hidden py-2 px-2.5 text-center text-yellow-400 cursor-pointer" data-action="sort-dash-table" data-key="yellowCards">Thẻ vàng <span id="sort-ind-yellowCards"></span></th>
                 </tr>
               </thead>
               <tbody id="dash-stats-tbody" class="divide-y divide-slate-700/60 text-[11px]"></tbody>
@@ -1471,7 +1519,7 @@
           class="w-full h-9 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">
           ✏️ Chỉnh sửa trận đấu
         </button>
-        <div class="grid grid-cols-3 gap-1.5">
+        <div class="grid grid-cols-4 gap-1.5">
           <button type="button" data-action="detail-copy-zalo"
             class="h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[10px]">
             Copy Zalo
@@ -1480,10 +1528,10 @@
             class="h-8 rounded-lg bg-slate-800 border border-slate-700 text-sky-400 font-extrabold text-[10px]">
             Xuất Excel
           </button>
-<button type="button" data-action="export-match-report-img"
-  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] flex items-center gap-1.5 transition shadow">
-  📸 Xuất ảnh
-</button>
+          <button type="button" data-action="export-match-report-img"
+            class="h-8 rounded-lg bg-sky-400 border border-slate-700 text-white font-extrabold text-[10px]">
+            📸 Xuất ảnh
+          </button>
           <button type="button" data-action="detail-delete-match"
             class="h-8 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-400 font-extrabold text-[10px]">
             Xóa trận
@@ -5831,6 +5879,134 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
         });
       }
     }
+
+// Render biểu đồ phân bổ Bàn thắng (BT) / Bàn thua (BB) theo 6 khung 15 phút
+function renderGoalTimingChart(filteredMatches) {
+  const chartEl = document.getElementById('dash-goal-timing-chart');
+  const summaryEl = document.getElementById('dash-goal-timing-summary');
+  if (!chartEl) return;
+
+  const buckets = [
+    { label: "0-15'",  gf: 0, ga: 0 },
+    { label: "16-30'", gf: 0, ga: 0 },
+    { label: "31-45'", gf: 0, ga: 0 },
+    { label: "46-60'", gf: 0, ga: 0 },
+    { label: "61-75'", gf: 0, ga: 0 },
+    { label: "76-90'", gf: 0, ga: 0 }
+  ];
+
+  // Hàm quy đổi phút thi đấu về đúng index khung 15 phút (0..5)
+  const getBucketIndex = (rawMin, ev) => {
+    const s = String(rawMin ?? '').trim();
+    const num = parseInt(s, 10);
+    if (isNaN(num) || num <= 0) return null;
+
+    // Xử lý bù giờ hiệp 1 (ví dụ "45+2" hoặc ev.half === 1)
+    if (s.includes('45+') || (num >= 46 && num <= 55 && Number(ev?.half) === 1)) {
+      return 2; // 31-45'+
+    }
+    if (num <= 15) return 0;
+    if (num <= 30) return 1;
+    if (num <= 45) return 2;
+    if (num <= 60) return 3;
+    if (num <= 75) return 4;
+    return 5; // 76-90'+ (bao gồm cả 90+)
+  };
+
+  let totalGF = 0;
+  let totalGA = 0;
+
+  (filteredMatches || []).forEach(m => {
+    (m.events || []).forEach(ev => {
+      const idx = getBucketIndex(ev.minute, ev);
+      if (idx === null) return;
+
+      if (ev.type === 'goal') {
+        buckets[idx].gf++;
+        totalGF++;
+      } else if (ev.type === 'conceded' || ev.type === 'opp_goal' || ev.type === 'opponent_goal') {
+        buckets[idx].ga++;
+        totalGA++;
+      }
+    });
+  });
+
+  const maxVal = Math.max(1, ...buckets.map(b => Math.max(b.gf, b.ga)));
+  const h1GF = buckets[0].gf + buckets[1].gf + buckets[2].gf;
+  const h1GA = buckets[0].ga + buckets[1].ga + buckets[2].ga;
+  const h2GF = buckets[3].gf + buckets[4].gf + buckets[5].gf;
+  const h2GA = buckets[3].ga + buckets[4].ga + buckets[5].ga;
+
+  // Vẽ 6 cột nhóm + vạch chia giữa Hiệp 1 và Hiệp 2
+  chartEl.innerHTML = `
+    <div class="relative">
+      <!-- Lưới ngang nhẹ -->
+      <div class="h-32 grid grid-cols-6 gap-1.5 items-end relative pb-1 border-b border-slate-700/80">
+        <!-- Vạch chia giữa Hiệp 1 (3 cột trái) và Hiệp 2 (3 cột phải) -->
+        <div class="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 border-l border-dashed border-slate-600/80"></div>
+
+        ${buckets.map(b => {
+          const gfPct = b.gf > 0 ? Math.max(14, Math.round((b.gf / maxVal) * 100)) : 0;
+          const gaPct = b.ga > 0 ? Math.max(14, Math.round((b.ga / maxVal) * 100)) : 0;
+          return `
+            <div class="h-full flex flex-col justify-end items-center group" title="${b.label}: ${b.gf} Bàn thắng / ${b.ga} Bàn thua">
+              <div class="w-full h-full flex items-end justify-center gap-1 px-0.5">
+                <!-- Cột Bàn thắng (Xanh ngọc) -->
+                <div class="w-[42%] max-w-[18px] h-full flex flex-col justify-end items-center">
+                  ${b.gf > 0 ? `<span class="text-[9px] font-black text-emerald-400 leading-none mb-0.5">${b.gf}</span>` : ''}
+                  <div class="w-full rounded-t-sm bg-emerald-500/90 group-hover:bg-emerald-400 transition-all" style="height: ${gfPct}%; min-height: ${b.gf > 0 ? 4 : 0}px;"></div>
+                </div>
+                <!-- Cột Bàn thua (Đỏ hồng) -->
+                <div class="w-[42%] max-w-[18px] h-full flex flex-col justify-end items-center">
+                  ${b.ga > 0 ? `<span class="text-[9px] font-black text-rose-400 leading-none mb-0.5">${b.ga}</span>` : ''}
+                  <div class="w-full rounded-t-sm bg-rose-500/90 group-hover:bg-rose-400 transition-all" style="height: ${gaPct}%; min-height: ${b.ga > 0 ? 4 : 0}px;"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Nhãn 6 khung giờ -->
+      <div class="grid grid-cols-6 gap-1.5 pt-1.5 text-center">
+        ${buckets.map(b => `
+          <span class="text-[9px] font-extrabold text-slate-400 tracking-tight">${b.label}</span>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  // Tóm tắt nhanh Hiệp 1 / Hiệp 2
+  if (summaryEl) {
+    if (totalGF === 0 && totalGA === 0) {
+      summaryEl.innerHTML = `
+        <div class="col-span-2 text-center text-slate-500 font-semibold py-0.5">
+          Chưa có dữ liệu bàn thắng / bàn thua trong bộ lọc này
+        </div>
+      `;
+    } else {
+      summaryEl.innerHTML = `
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-slate-400 font-bold">Hiệp 1</span>
+          <span class="font-black">
+            <span class="text-emerald-400">${h1GF}</span>
+            <span class="text-slate-600 mx-0.5">/</span>
+            <span class="text-rose-400">${h1GA}</span>
+          </span>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-slate-400 font-bold">Hiệp 2</span>
+          <span class="font-black">
+            <span class="text-emerald-400">${h2GF}</span>
+            <span class="text-slate-600 mx-0.5">/</span>
+            <span class="text-rose-400">${h2GA}</span>
+          </span>
+        </div>
+      `;
+    }
+  }
+}
+
     function renderDashboardTab() {
       const team = getActiveTeam();
       if (!team) return;
@@ -5909,10 +6085,14 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
       document.getElementById('dash-kpi-matches').textContent = matches.length;
       document.getElementById('dash-kpi-wdl').textContent = `${wins}-${draws}-${losses}`;
       document.getElementById('dash-kpi-goals').textContent = `${gf} / ${ga}`;
-      document.getElementById('dash-kpi-total-mins').textContent = `${totalTeamMins}'`;
+
 
       const rows = Object.values(agg);
-
+      rows.forEach(r => {
+        const ga = (r.goals || 0) + (r.assists || 0);
+        const mins = r.totalMins ?? r.minutes ?? r.mins ?? 0;
+        r.gaPer90 = mins > 0 ? (ga / mins) * 90 : 0;
+      });
       // Top 5 G/A
       const topGA = [...rows]
         .filter(r => (r.goals + r.assists) > 0)
@@ -5923,7 +6103,11 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
       if (topGA.length === 0) {
         topEl.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-2">Chưa có dữ liệu bàn thắng / kiến tạo</div>`;
       } else {
-        topEl.innerHTML = topGA.map((r, i) => `
+        topEl.innerHTML = topGA.map((r, i) => {
+          const ga = r.goals + r.assists;
+          const totalMins = r.totalMins ?? r.minutes ?? r.mins ?? 0;
+          const gaPer90 = totalMins > 0 ? ((ga / totalMins) * 90).toFixed(2) : '0.00';
+          return `
           <div data-action="open-player-stats" data-player-id="${esc(r.playerId)}"
             class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 border border-slate-800 cursor-pointer text-[11px]">
             <div class="flex items-center gap-2 min-w-0">
@@ -5932,13 +6116,20 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
               <span class="font-bold text-white truncate">${esc(r.name)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 font-mono font-black text-[10px]">
-              <span class="text-emerald-400">${r.goals} Bàn</span>
-              <span class="text-sky-400">${r.assists} Kiến tạo</span>
-              <span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300">${r.goals + r.assists}</span>
+              <span class="text-emerald-300/70">${r.goals} Bàn</span>
+              <span class="text-sky-300/70">${r.assists} Kiến tạo</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300">${ga}</span>
+              <span class="px-1.5 py-0.5 rounded tabular-nums border"
+                style="background: rgba(168, 85, 247, 0.14); border-color: rgba(192, 132, 252, 0.35); color: #d8b4fe;"
+               title="Trung bình (Bàn + Kiến tạo) mỗi 90 phút">
+              ${gaPer90}/90'
+              </span>
             </div>
           </div>
-        `).join('');
+          `;
+        }).join('');
       }
+      renderGoalTimingChart(matches);
 
       // Sort table
       ['name', 'pos', 'apps', 'starts', 'subIns', 'totalMins', 'starterMins', 'subMins', 'goals', 'assists', 'yellowCards'].forEach(k => {
@@ -5962,14 +6153,23 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
               <span class="font-mono text-amber-400 mr-1">#${esc(r.number)}</span>${esc(r.name)}
             </td>
             <td class="py-2 px-1.5 text-center"><span class="px-1 py-0.5 rounded text-[9px] font-black border ${badge.bg} ${badge.text} ${badge.border}">${esc(r.pos)}</span></td>
-            <td class="py-2 px-1.5 text-center font-mono font-black text-white">${r.apps}</td>
-            <td class="py-2 px-1.5 text-center font-mono font-bold text-emerald-300">${r.starts}</td>
-            <td class="py-2 px-1.5 text-center font-mono font-bold text-amber-300">${r.subIns}</td>
+            <td class="py-2 px-1.5 text-center font-mono font-black text-amber-400">${r.apps}</td>
+            <td class="py-2 px-1.5 text-center font-mono font-bold text-white">${r.starts}</td>
+            <td class="py-2 px-1.5 text-center font-mono font-bold text-slate-300">${r.subIns}</td>
             <td class="py-2 px-1.5 text-center font-mono font-black text-amber-400">${r.totalMins}'</td>
-            <td class="py-2 px-1.5 text-center font-mono text-slate-300">${r.starterMins}'</td>
+            <td class="py-2 px-1.5 text-center font-mono text-white">${r.starterMins}'</td>
             <td class="py-2 px-1.5 text-center font-mono text-slate-400">${r.subMins}'</td>
             <td class="py-2 px-1.5 text-center font-mono font-black ${r.goals ? 'text-emerald-400' : 'text-slate-600'}">${r.goals}</td>
             <td class="py-2 px-1.5 text-center font-mono font-black ${r.assists ? 'text-sky-400' : 'text-slate-600'}">${r.assists}</td>
+            <td class="px-2 py-2 text-center font-mono font-black text-[11px] tabular-nums">
+  ${r.gaPer90 > 0
+    ? `<span class="px-1.5 py-0.5 rounded border"
+         style="background: rgba(168, 85, 247, 0.14); border-color: rgba(192, 132, 252, 0.35); color: #d8b4fe;">
+         ${r.gaPer90.toFixed(2)}
+       </span>`
+    : `<span class="text-slate-600">0.00</span>`
+  }
+</td>
             ${dashMode === 'tournament' ? `<td class="py-2 px-2.5 text-center font-mono font-black ${r.yellowCards ? 'text-yellow-400' : 'text-slate-600'}">${r.yellowCards}</td>` : ''}
           </tr>
         `;
@@ -7566,6 +7766,368 @@ async function drawPlayerNode(ctx, p, cx, cy, r, stat, isSub) {
     }
   }
 }
+// --- XUẤT ẢNH DASHBOARD 16:9 (CỐ ĐỊNH 30 CẦU THỦ: 1520x855 -> SCALE 2X = 3040x1710) ---
+document.getElementById('btn-export-dash-img')?.addEventListener('click', async () => {
+  const btn = document.getElementById('btn-export-dash-img');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '⏳ Đang tạo ảnh...';
+  btn.disabled = true;
+
+  try {
+    if (typeof html2canvas === 'undefined') {
+      showToast('Chưa tải được thư viện html2canvas! Kiểm tra lại mạng hoặc Bước 1.', 'danger');
+      return;
+    }
+
+    const team = getActiveTeam();
+    const teamName = team?.name || 'Đội bóng';
+    const todayStr = new Date().toLocaleDateString('vi-VN');
+
+    // Lấy thông tin bộ lọc hiện tại
+    let filterLabel = '';
+    if (typeof dashMode !== 'undefined' && dashMode === 'friendly') {
+      filterLabel = `GIAO HỮU • QUÝ ${dashQuarter || 1}`;
+    } else {
+      const year = document.getElementById('dash-tour-year')?.value || '';
+      const sel = document.getElementById('dash-tour-select');
+      const tourName = sel && sel.selectedIndex > 0
+        ? sel.options[sel.selectedIndex].text
+        : `Tất cả giải năm ${year}`;
+      filterLabel = `GIẢI ĐẤU: ${tourName.toUpperCase()}`;
+    }
+
+    const W = 1520;
+    const H = 855;
+    const wrapper = document.createElement('div');
+    Object.assign(wrapper.style, {
+      position: 'fixed',
+      top: '-9999px',
+      left: '-9999px',
+      width: `${W}px`,
+      height: `${H}px`,
+      padding: '14px 16px',
+      boxSizing: 'border-box',
+      background: '#0b0f19',
+      display: 'grid',
+      gridTemplateColumns: '500px 1fr',
+      gap: '14px',
+      alignItems: 'stretch',
+      zIndex: '-1000',
+      fontFamily: '"Montserrat", system-ui, -apple-system, sans-serif'
+    });
+
+    // Helper: nâng chữ lên đúng tâm khung trên html2canvas
+    const liftText = (el, px = -4) => {
+      if (!el) return;
+      el.style.position = 'relative';
+      el.style.top = `${px}px`;
+    };
+
+    // Helper: tạo badge căn giữa tuyệt đối
+    const centerBadge = (el, hPx = 19, padX = 6, textLiftPx = -5.5) => {
+      if (!el) return;
+      const txt = el.textContent;
+      el.style.display = 'inline-block';
+      el.style.height = `${hPx}px`;
+      el.style.lineHeight = `${hPx}px`;
+      el.style.padding = `0 ${padX}px`;
+      el.style.verticalAlign = 'middle';
+      el.style.textAlign = 'center';
+      el.style.boxSizing = 'border-box';
+      el.innerHTML = `<span style="position:relative; top:${textLiftPx}px; display:inline-block; line-height:1;">${txt}</span>`;
+    };
+
+    const safeClone = (el) => {
+      if (!el) return null;
+      const c = el.cloneNode(true);
+      c.querySelectorAll('button, select, .no-export').forEach(node => node.style.display = 'none');
+      return c;
+    };
+
+    // --- CỘT TRÁI (500px): Header gọn + 3 ô KPI + Top 5 G/A + Biểu đồ 6 khung giờ ---
+    const leftCol = document.createElement('div');
+    Object.assign(leftCol.style, {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '12px',
+      height: '100%'
+    });
+
+    // 0. Header gọn + pill "Báo cáo: ..."
+    const compactHeader = document.createElement('div');
+    compactHeader.style.cssText = 'background: #111827; border: 1px solid #1e293b; border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px;';
+    compactHeader.innerHTML = `
+      <div style="font-size: 26px; font-weight: 900; color: #ffffff; line-height: 1.15;">${teamName}</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <span style="font-size: 12px; font-weight: 700; color: #94a3b8; line-height: 1.2;">${filterLabel}</span>
+        <span style="display: inline-block; height: 24px; line-height: 24px; font-size: 11px; font-weight: 700; color: #cbd5e1; background: #1e293b; border: 1px solid #334155; padding: 0 10px; border-radius: 6px; box-sizing: border-box;">
+          <span style="position: relative; top: -7px; display: inline-block; line-height: 1;">Báo cáo: ${todayStr}</span>
+        </span>
+      </div>
+    `;
+    leftCol.appendChild(compactHeader);
+
+    // 1. 3 ô KPI
+    const kpiRow = safeClone(document.getElementById('dash-kpi-matches')?.closest('.grid'));
+    if (kpiRow) {
+      kpiRow.style.gap = '10px';
+      kpiRow.querySelectorAll(':scope > div').forEach(box => {
+        box.style.padding = '10px 10px 14px 10px';
+        box.style.display = 'flex';
+        box.style.flexDirection = 'column';
+        box.style.alignItems = 'center';
+        box.style.justifyContent = 'center';
+        box.style.gap = '3px';
+        box.querySelectorAll(':scope > div, :scope > span').forEach(ch => {
+          liftText(ch, -4);
+        });
+      });
+      kpiRow.querySelectorAll('[id^="dash-kpi-"]').forEach(num => {
+        num.style.fontSize = '22px';
+        num.style.lineHeight = '1.15';
+      });
+      leftCol.appendChild(kpiRow);
+    }
+
+    // 2. Top 5 G/A
+    const topGaCard = safeClone(document.getElementById('dash-top-ga')?.closest('.rounded-2xl, .rounded-xl, .bg-slate-900, .border'));
+    if (topGaCard) {
+      topGaCard.style.padding = '14px';
+
+      // Ô ĐỎ 1: Nâng tiêu đề "TOP 5 GHI BÀN & KIẾN TẠO (G/A)" và phụ đề góc phải
+      const topHeader = topGaCard.querySelector(':scope > div:first-child');
+      if (topHeader) {
+        topHeader.style.overflow = 'visible';
+        topHeader.style.paddingBottom = '4px';
+        topHeader.querySelectorAll('h2, h3, span').forEach(el => {
+          el.classList.remove('truncate');
+          el.style.overflow = 'visible';
+          el.style.lineHeight = '1.2';
+          liftText(el, -4);
+        });
+      }
+
+      topGaCard.querySelectorAll('[data-action="open-player-stats"]').forEach(row => {
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.padding = '6px 10px';
+        row.style.minHeight = '36px';
+        row.style.fontSize = '12.5px';
+        row.style.overflow = 'visible';
+
+        row.querySelectorAll(':scope > div').forEach(group => {
+          group.style.display = 'flex';
+          group.style.alignItems = 'center';
+          group.style.gap = '6px';
+        });
+        row.querySelectorAll(':scope > div > span').forEach(sp => {
+          sp.style.lineHeight = '1.15';
+          if (sp.classList.contains('truncate')) {
+            sp.classList.remove('truncate');
+            sp.style.whiteSpace = 'nowrap';
+          }
+          if (sp.classList.contains('rounded') || sp.classList.contains('border') || sp.style.background) {
+            centerBadge(sp, 22, 7, -4.5);
+          } else {
+            liftText(sp, -4);
+          }
+        });
+      });
+      leftCol.appendChild(topGaCard);
+    }
+
+    // 3. Biểu đồ 6 khung giờ
+    const chartCard = safeClone(document.getElementById('dash-goal-timing-chart')?.closest('.rounded-2xl, .rounded-xl, .bg-slate-900, .border'));
+    if (chartCard) {
+      chartCard.style.flex = '1';
+      chartCard.style.display = 'flex';
+      chartCard.style.flexDirection = 'column';
+      chartCard.style.justifyContent = 'space-between';
+      chartCard.style.padding = '14px 16px';
+
+      // Ô VÀNG: Bỏ truncate / overflow: hidden để chữ "PHÂN BỔ BÀN THẮNG / BÀN THUA" không bị mất nét dưới chân
+      const chartHeader = chartCard.querySelector(':scope > div:first-child');
+      if (chartHeader) {
+        chartHeader.style.overflow = 'visible';
+        chartHeader.style.paddingBottom = '4px';
+        chartHeader.querySelectorAll('h3, span').forEach(el => {
+          el.classList.remove('truncate');
+          el.style.overflow = 'visible';
+          el.style.lineHeight = '1.4';
+          el.style.paddingBottom = '2px';
+        });
+        chartHeader.querySelectorAll('span').forEach(sp => {
+          if (sp.children.length === 0 && /Bàn thắng|Bàn thua/i.test(sp.textContent || '')) {
+            liftText(sp, -3);
+          }
+        });
+      }
+
+      const barsWrap = chartCard.querySelector('.h-32');
+      if (barsWrap) {
+        barsWrap.style.height = '185px';
+        barsWrap.style.paddingTop = '24px';
+        barsWrap.querySelectorAll('span').forEach(num => {
+          num.style.fontSize = '14px';
+          num.style.fontWeight = '900';
+          num.style.lineHeight = '1';
+          num.style.marginBottom = '10px';
+          num.style.display = 'block';
+          liftText(num, -2);
+        });
+      }
+
+      const labelsRow = chartCard.querySelector('.grid.grid-cols-6.pt-1\\.5');
+      if (labelsRow) {
+        labelsRow.style.paddingTop = '8px';
+        labelsRow.querySelectorAll('span').forEach(lbl => {
+          lbl.style.fontSize = '11px';
+          lbl.style.fontWeight = '800';
+          lbl.style.lineHeight = '1.2';
+        });
+      }
+
+      const summaryRow = chartCard.querySelector('#dash-goal-timing-summary');
+      if (summaryRow) {
+        summaryRow.querySelectorAll(':scope > div').forEach(box => {
+          box.style.display = 'flex';
+          box.style.alignItems = 'center';
+          box.style.justifyContent = 'space-between';
+          box.style.padding = '6px 12px';
+          box.style.fontSize = '12px';
+          box.style.lineHeight = '1.2';
+          box.querySelectorAll(':scope > span').forEach(sp => liftText(sp, -4));
+        });
+      }
+
+      leftCol.appendChild(chartCard);
+    }
+
+    // --- CỘT PHẢI: Bảng Thống Kê Toàn Đội (CỐ ĐỊNH CHUẨN 30 CẦU THỦ) ---
+    const rightCol = document.createElement('div');
+    Object.assign(rightCol.style, {
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden'
+    });
+
+    const dashRoot = document.getElementById('tab-dashboard') || document.querySelector('#content-dashboard') || document;
+    const origTable = dashRoot.querySelector('table');
+    const origTableCard = origTable?.closest('.rounded-2xl, .rounded-xl, .bg-slate-900, .border') || origTable?.parentElement;
+
+    if (origTableCard) {
+      const tableCardClone = safeClone(origTableCard);
+      tableCardClone.style.height = '100%';
+      tableCardClone.style.width = '100%';
+      tableCardClone.style.margin = '0';
+      tableCardClone.style.padding = '10px 14px';
+      tableCardClone.style.display = 'flex';
+      tableCardClone.style.flexDirection = 'column';
+      tableCardClone.style.overflow = 'hidden';
+
+      // Ô ĐỎ 2 (Phần trên): Nâng tiêu đề "BẢNG THỐNG KÊ TOÀN ĐỘI"
+      tableCardClone.querySelectorAll('h2, h3, div').forEach(el => {
+        if (el.children.length === 0 && /BẢNG THỐNG KÊ TOÀN ĐỘI/i.test(el.textContent || '')) {
+          el.style.overflow = 'visible';
+          el.style.lineHeight = '1.25';
+          liftText(el, -4);
+        }
+        if (el.children.length === 0 && /Chạm tiêu đề cột/i.test(el.textContent || '')) {
+          el.style.display = 'none';
+        }
+      });
+
+      tableCardClone.querySelectorAll('[class*="overflow"], [class*="max-h"]').forEach(el => {
+        el.style.maxHeight = 'none';
+        el.style.overflow = 'visible';
+      });
+
+      const clonedTable = tableCardClone.querySelector('table');
+      if (clonedTable) {
+        clonedTable.style.width = '100%';
+        const bodyRows = clonedTable.querySelectorAll('tbody tr');
+        const fixedRowH = 24.5;
+
+        // Ô ĐỎ 2 (Hàng tiêu đề cột): nâng chữ trong <th> lên -4px để thẳng đều
+        clonedTable.querySelectorAll('th').forEach(th => {
+          th.style.height = '28px';
+          th.style.padding = '0 5px';
+          th.style.fontSize = '10.5px';
+          th.style.lineHeight = '1.2';
+          th.style.verticalAlign = 'middle';
+          th.style.whiteSpace = 'nowrap';
+          th.innerHTML = `<div style="position:relative; top:-4px; display:inline-block; line-height:1.15;">${th.innerHTML}</div>`;
+        });
+
+        bodyRows.forEach(tr => {
+          tr.style.height = `${fixedRowH}px`;
+        });
+
+        clonedTable.querySelectorAll('td').forEach(td => {
+          td.style.height = `${fixedRowH}px`;
+          td.style.padding = '0 5px';
+          td.style.fontSize = '11.5px';
+          td.style.lineHeight = '1.15';
+          td.style.verticalAlign = 'middle';
+          td.style.whiteSpace = 'nowrap';
+
+          const hasBadge = Array.from(td.querySelectorAll('span')).some(sp =>
+            sp.classList.contains('rounded') || sp.classList.contains('border') || sp.style.background
+          );
+
+          if (hasBadge) {
+            td.querySelectorAll('span').forEach(sp => {
+              if (sp.classList.contains('rounded') || sp.classList.contains('border') || sp.style.background) {
+                centerBadge(sp, 18, 6, -5.5);
+                sp.style.fontSize = '10px';
+              }
+            });
+          } else {
+            td.innerHTML = `<div style="position:relative; top:-4px; display:inline-block; line-height:1.15;">${td.innerHTML}</div>`;
+          }
+        });
+      }
+
+      rightCol.appendChild(tableCardClone);
+    } else {
+      rightCol.innerHTML = `<div style="color:#94a3b8;padding:24px;">Không tìm thấy bảng thống kê toàn đội</div>`;
+    }
+
+    wrapper.appendChild(leftCol);
+    wrapper.appendChild(rightCol);
+    document.body.appendChild(wrapper);
+await document.fonts.ready; // Đợi font tải xong mới chụp ảnh
+    const canvas = await html2canvas(wrapper, {
+      scale: 2,
+      backgroundColor: '#0b0f19',
+      useCORS: true,
+      logging: false,
+      width: W,
+      height: H,
+      windowWidth: W,
+      windowHeight: H
+    });
+
+    document.body.removeChild(wrapper);
+
+    const dateSlug = new Date().toISOString().split('T')[0];
+    const safeTeam = teamName.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF-]+/g, '_');
+    const link = document.createElement('a');
+    link.download = `Dashboard_${safeTeam}_${dateSlug}.png`;
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+
+    showToast('✅ Đã xuất ảnh Dashboard 16:9!', 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('Lỗi khi xuất ảnh Dashboard!', 'danger');
+  } finally {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }
+});
 </script>
 </body>
 </html>
