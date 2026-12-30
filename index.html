@@ -6321,7 +6321,7 @@ function renderGoalTimingChart(filteredMatches) {
       document.getElementById('pstat-tour-year').innerHTML = years.map(y => `<option value="${y}" ${y === '2026' ? 'selected' : ''}>${y}</option>`).join('');
       renderPlayerStatsModal();
       openModal('modal-player-stats');
-      const posContainer = document.getElementById('player-stats-detailed-positions');
+const posContainer = document.getElementById('player-stats-detailed-positions');
 if (posContainer) {
   const detailPositions = getPlayerDetailedPositions(playerId);
   if (!detailPositions.length) {
@@ -6336,6 +6336,34 @@ if (posContainer) {
   }
 }
     }
+
+function getPlayerPositionInMatch(match, playerId) {
+  if (!match || !playerId) return '';
+  const pid = String(playerId);
+  const posMap = {};
+
+  // 1. Lấy từ đội hình xuất phát
+  (match.starters || []).forEach(slot => {
+    if (slot.playerId && slot.pos) {
+      posMap[String(slot.playerId)] = slot.pos.trim();
+    }
+  });
+  if (posMap[pid]) return posMap[pid];
+
+  // 2. Nếu vào sân từ dự bị, lấy theo vị trí ghi nhận hoặc kế thừa từ người bị thay ra
+  const subs = (match.events || [])
+    .filter(ev => ev.type === 'sub')
+    .sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+
+  for (const ev of subs) {
+    const finalPos = (ev.position || '').trim() || posMap[String(ev.playerOutId)] || '';
+    if (finalPos && ev.playerInId) {
+      posMap[String(ev.playerInId)] = finalPos;
+      if (String(ev.playerInId) === pid) return finalPos;
+    }
+  }
+  return '';
+}
 
     function renderPlayerStatsModal() {
       const team = getActiveTeam();
@@ -6429,14 +6457,38 @@ if (posContainer) {
           const sc = computeMatchScore(m);
           const gDetail = st.goalMinutes.length ? `<span class="text-emerald-300 font-bold">⚽ Ghi bàn: ${st.goalMinutes.map(min => min + "'").join(', ')}</span>` : '';
           const aDetail = st.assistMinutes.length ? `<span class="text-sky-300 font-bold">👟 Kiến tạo: ${st.assistMinutes.map(min => min + "'").join(', ')}</span>` : '';
+
+          // 1. Lấy tên giải đấu (hoặc "Giao hữu")
+          const tourObj = (state.tournaments || []).find(t => t.id === m.tournamentId);
+          const tourLabel = tourObj?.name || m.tournamentName || (m.matchType === 'friendly' ? 'Giao hữu' : 'Giải đấu');
+          const tourBadgeColor = m.matchType === 'friendly'
+            ? 'bg-slate-800 text-slate-300 border-slate-700'
+            : 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+
+          // 2. Lấy vị trí chi tiết trong trận
+          const matchPos = getPlayerPositionInMatch(m, pstatPlayerId);
+          const posBadgeHtml = matchPos
+            ? `<span class="px-1.5 py-0.5 rounded border text-[10px] font-black"
+                 style="background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc;">
+                 ${matchPos}
+               </span>`
+            : '';
+
           return `
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1 text-[11px]">
+            <div data-action="pstat-open-history" data-match-id="${esc(m.id)}"
+              class="bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/50 rounded-xl p-2.5 space-y-1 text-[11px] cursor-pointer transition group">
               <div class="flex items-center justify-between gap-2">
-                <div class="font-black text-white truncate">vs ${esc(m.opponent || 'Đối thủ')} <span class="text-slate-400 font-semibold">(${sc.scoreFor}-${sc.scoreAgainst})</span></div>
-                <span class="text-[10px] text-slate-400 shrink-0">${esc(m.date || '')}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded border text-[9px] font-extrabold uppercase shrink-0 ${tourBadgeColor}">${esc(tourLabel)}</span>
+                  <div class="font-black text-white group-hover:text-sky-300 transition truncate">
+                    vs ${esc(m.opponent || 'Đối thủ')} <span class="text-slate-400 font-semibold">(${sc.scoreFor}-${sc.scoreAgainst})</span>
+                  </div>
+                </div>
+                <span class="text-[10px] text-slate-400 shrink-0">${esc(m.date || '')} ›</span>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[10px]">
                 <span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 font-black">${st.isStarter ? 'Đá chính' : 'Dự bị'} • ${st.totalMins}'</span>
+                ${posBadgeHtml}
                 ${gDetail}
                 ${aDetail}
               </div>
@@ -7201,6 +7253,13 @@ case 'export-match-report-img': {
         case 'open-player-stats':
           openPlayerStatsModal(target.dataset.playerId);
           break;
+case 'pstat-open-history': {
+  const matchId = e.target.closest('[data-action="pstat-open-history"]')?.dataset.matchId;
+  if (!matchId) break;
+  closeModal('modal-player-stats');
+  openMatchDetailModal(matchId);
+  break;
+}
         case 'set-pstat-mode':
           pstatMode = target.dataset.mode || 'all';
           renderPlayerStatsModal();
