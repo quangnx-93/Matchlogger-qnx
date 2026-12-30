@@ -1269,17 +1269,53 @@
         </div>
       </div>
 
-      <div id="sub-step2-banner" class="hidden bg-rose-500/15 border border-rose-500/40 rounded-lg px-2.5 py-1.5 flex items-center justify-between shrink-0">
-        <div class="text-[11px]">
-          <span class="text-slate-400">▼ Người ra:</span>
-          <strong id="sub-out-preview-name" class="text-rose-300 font-black ml-1"></strong>
+      <div id="sub-step2-banner" class="hidden space-y-1.5 shrink-0">
+        <div class="bg-rose-500/15 border border-rose-500/40 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+          <div class="text-[11px]">
+            <span class="text-slate-400">▼ Người ra:</span>
+            <strong id="sub-out-preview-name" class="text-rose-300 font-black ml-1"></strong>
+          </div>
+          <button type="button" data-action="sub-back-step1" class="text-[10px] font-extrabold text-amber-400 underline">← Đổi người ra</button>
         </div>
-        <button type="button" data-action="sub-back-step1" class="text-[10px] font-extrabold text-amber-400 underline">← Đổi người ra</button>
-      </div>
 
-      <div id="sub-players-list" class="grid grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0 max-h-[420px]"></div>
-    </div>
-  </div>
+        <!-- Ô chọn vị trí chi tiết (chỉ hiện ở Bước 2, tự điền theo người ra) -->
+        <div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <label for="sub-position" class="text-[10px] font-extrabold uppercase text-sky-400 block">
+              Vị trí người vào sân
+            </label>
+            <span class="text-[9px] text-slate-400 font-semibold block leading-tight">
+              Tự điền theo người ra • Đổi nếu đảo vị trí
+            </span>
+          </div>
+          <select id="sub-position"
+            class="h-8 px-2 rounded-lg bg-slate-900 border border-sky-500/50 text-xs font-black text-sky-300 focus:outline-none focus:border-sky-400 shrink-0">
+            <option value="">Tự động</option>
+            <option value="GK">GK</option>
+            <option value="LB">LB</option>
+            <option value="LCB">LCB</option>
+            <option value="CB">CB</option>
+            <option value="RCB">RCB</option>
+            <option value="RB">RB</option>
+            <option value="LWB">LWB</option>
+            <option value="RWB">RWB</option>
+            <option value="CDM">CDM</option>
+            <option value="LCM">LCM</option>
+            <option value="CM">CM</option>
+            <option value="RCM">RCM</option>
+            <option value="LM">LM</option>
+            <option value="RM">RM</option>
+            <option value="CAM">CAM</option>
+            <option value="LW">LW</option>
+            <option value="RW">RW</option>
+            <option value="CF">CF</option>
+            <option value="ST">ST</option>
+          </select>
+        </div>
+      </div>
+         <div id="sub-players-list" class="grid grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 flex-1 min-h-0"></div>
+       </div>
+     </div>
 
   <!-- 3. SLOT PICKER MODAL -->
   <div id="modal-slot-picker" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start lg:items-center justify-center pt-2 lg:pt-0 px-2">
@@ -1674,11 +1710,21 @@
                 <span>•</span>
                 <span id="pstat-player-pos-badge">MF</span>
               </div>
+
               <h3 id="pstat-player-name" class="text-sm lg:text-lg font-black text-white leading-snug break-words">Tên Cầu Thủ</h3>
               <p id="pstat-player-meta" class="text-[10px] lg:text-xs text-emerald-400 font-bold truncate">Vị trí: MF • Đội: U21 PVF</p>
             </div>
+            
           </div>
-
+              <!-- Khung hiển thị các vị trí chi tiết đã thi đấu -->
+<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+  <div class="text-[10px] font-extrabold uppercase text-sky-400">
+    Vị trí thi đấu chi tiết
+  </div>
+  <div id="player-stats-detailed-positions" class="flex flex-wrap gap-1.5">
+    <!-- JS sẽ tự động điền các tag vào đây -->
+  </div>
+</div>
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 lg:p-2.5 space-y-2 shrink-0">
             <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
               <button type="button" id="pstat-filter-all" data-action="set-pstat-mode" data-mode="all"
@@ -1921,9 +1967,9 @@
       ],
       '4-2-3-1': [
         { pos: 'ST', group: 'FW', row: 0 },
-        { pos: 'LAM', group: 'MF', row: 1 },
+        { pos: 'LW', group: 'MF', row: 1 },
         { pos: 'CAM', group: 'MF', row: 1 },
-        { pos: 'RAM', group: 'MF', row: 1 },
+        { pos: 'RW', group: 'MF', row: 1 },
         { pos: 'LDM', group: 'MF', row: 2 },
         { pos: 'RDM', group: 'MF', row: 2 },
         { pos: 'LB', group: 'DF', row: 3 },
@@ -2320,6 +2366,31 @@ function scheduleCloudSync(delay = 500) {
     }
   }, delay);
 }
+
+// Lấy vị trí chi tiết hiện tại của 1 cầu thủ trong trận (tính cả các lần thay người trước)
+function getCurrentPlayerPosition(match, playerId) {
+  if (!match || !playerId) return '';
+  const currentPos = {};
+
+  // 1. Đọc 11 đá chính từ match.starters
+  (match.starters || []).forEach(slot => {
+    const label = slot.pos || slot.label || slot.role || '';
+    if (slot.playerId && label) currentPos[slot.playerId] = label;
+  });
+
+  // 2. Duyệt sự kiện thay người theo thứ tự phút tăng dần
+  const subs = (match.events || [])
+    .filter(ev => ev.type === 'sub')
+    .sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+
+  subs.forEach(ev => {
+    const pos = ev.position || currentPos[ev.playerOutId] || '';
+    if (ev.playerInId && pos) currentPos[ev.playerInId] = pos;
+  });
+
+  return currentPos[playerId] || '';
+}
+
     function saveState(skipCloud = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -5185,6 +5256,10 @@ function scheduleCloudSync(delay = 500) {
         const isTour = am.matchType === 'tournament';
         subEl.textContent = isTour ? 'Chỉ hiển thị cầu thủ dự bị đã đăng ký danh sách thi đấu' : 'Chạm vào cầu thủ dự bị vào sân';
         document.getElementById('sub-out-preview-name').textContent = `#${pOut?.number || '?'} ${pOut?.name || ''}`;
+        const posSelect = document.getElementById('sub-position');
+if (posSelect && state.activeMatch) {
+  posSelect.value = getCurrentPlayerPosition(state.activeMatch, subDraftOutId) || '';
+}
         step2Banner.classList.remove('hidden');
 	let candidates = (team.players || []).filter(p => !p.hidden && !onPitchSet.has(p.id));
         if (isTour) {
@@ -5220,22 +5295,28 @@ function scheduleCloudSync(delay = 500) {
       }
     }
 
-    function commitSubEvent(playerInId) {
-      if (!subDraftOutId || !playerInId) return;
-      const minute = Math.max(1, Math.min(150, Number(document.getElementById('sub-minute-input').value) || getCurrentMatchMinute()));
-      state.activeMatch.events.push({
-        id: 'ev_' + Date.now(),
-        type: 'sub',
-        minute,
-        playerOutId: subDraftOutId,
-        playerInId
-      });
-      recomputeOnPitchPlayers(state.activeMatch);
-      saveState();
-      closeModal('modal-sub');
-      renderLiveTab();
-      showToast(`🔄 Đã thay người phút ${minute}'!`, 'success');
-    }
+function commitSubEvent(playerInId) {
+  if (!subDraftOutId || !playerInId) return;
+  const minute = Math.max(
+    1,
+    Math.min(150, Number(document.getElementById('sub-minute-input')?.value) || getCurrentMatchMinute())
+  );
+  const subPos = document.getElementById('sub-position')?.value || '';
+
+  state.activeMatch.events.push({
+    id: 'ev_' + Date.now(),
+    type: 'sub',
+    minute,
+    playerOutId: subDraftOutId,
+    playerInId,
+    position: subPos
+  });
+
+  saveState();
+  closeModal('modal-sub');
+  renderMatchLogger();
+  showToast('Đã ghi nhận thay người!', 'success');
+}
 
     // =========================================================================
     // ARCHIVE MATCH, ZALO REPORT & CSV EXPORTS
@@ -5758,6 +5839,18 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
       openModal('modal-edit-match');
     }
 
+const ALL_DETAIL_POSITIONS = [
+  'GK','LB','LCB','CB','RCB','RB','LWB','RWB',
+  'CDM','LCM','CM','RCM','LM','RM','CAM','LW','RW','CF','ST'
+];
+
+function buildPositionOptionsHtml(selectedVal = '') {
+  return `<option value="" ${!selectedVal ? 'selected' : ''}>Tự động</option>` +
+    ALL_DETAIL_POSITIONS.map(pos =>
+      `<option value="${pos}" ${selectedVal === pos ? 'selected' : ''}>${pos}</option>`
+    ).join('');
+}
+
     function renderEditMatchModal() {
       if (!editMatchDraft) return;
       const team = state.teams.find(t => t.id === editMatchDraft.teamId) || getActiveTeam();
@@ -5834,6 +5927,13 @@ if (btnExportImg) btnExportImg.dataset.matchId = m.id;
             <select data-action="edit-ev-field" data-idx="${idx}" data-field="playerInId" class="flex-1 h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 text-[10px] font-bold">
               ${squadOpts.replace(`value="${ev.playerInId}"`, `value="${ev.playerInId}" selected`)}
             </select>
+            <select data-field="position"
+  class="h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-bold text-sky-300 shrink-0"
+  title="Vị trí thi đấu trên sân của cầu thủ vào thay">
+  ${buildPositionOptionsHtml(ev.position || '')}
+</select>
+const posVal = row.querySelector('[data-field="position"]')?.value || '';
+ev.position = posVal;
           `;
         } else if (ev.type === 'yellow') {
           fieldsHtml = `
@@ -6222,6 +6322,20 @@ function renderGoalTimingChart(filteredMatches) {
       document.getElementById('pstat-tour-year').innerHTML = years.map(y => `<option value="${y}" ${y === '2026' ? 'selected' : ''}>${y}</option>`).join('');
       renderPlayerStatsModal();
       openModal('modal-player-stats');
+      const posContainer = document.getElementById('player-stats-detailed-positions');
+if (posContainer) {
+  const detailPositions = getPlayerDetailedPositions(playerId);
+  if (!detailPositions.length) {
+    posContainer.innerHTML = `<span class="text-[11px] text-slate-500 font-semibold">Chưa có dữ liệu vị trí chi tiết</span>`;
+  } else {
+    posContainer.innerHTML = detailPositions.map(item => `
+      <span class="px-2 py-0.5 rounded-md border text-[11px] font-black tabular-nums"
+        style="background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc;">
+        ${item.pos} <span class="text-slate-300 font-bold">(${item.matches} trận)</span>
+      </span>
+    `).join('');
+  }
+}
     }
 
     function renderPlayerStatsModal() {
@@ -6300,9 +6414,9 @@ function renderGoalTimingChart(filteredMatches) {
       });
 
       document.getElementById('pstat-kpi-apps').textContent = apps;
-      document.getElementById('pstat-kpi-split').textContent = `${starts}C • ${subIns}DB`;
+      document.getElementById('pstat-kpi-split').textContent = `${starts} Chính • ${subIns} Dự bị`;
       document.getElementById('pstat-kpi-mins').textContent = `${totalMins}'`;
-      document.getElementById('pstat-kpi-minsplit').textContent = `${starterMins}'C • ${subMins}'DB`;
+      document.getElementById('pstat-kpi-minsplit').textContent = `${starterMins}' Chính • ${subMins}' Dự bị`;
       document.getElementById('pstat-kpi-goals').textContent = goals;
       document.getElementById('pstat-kpi-assists').textContent = assists;
       document.getElementById('pstat-kpi-ga').textContent = goals + assists;
@@ -8137,6 +8251,35 @@ await document.fonts.ready; // Đợi font tải xong mới chụp ảnh
     btn.disabled = false;
   }
 });
+function getPlayerDetailedPositions(playerId) {
+  const counts = {};
+
+  (state.matches || []).forEach(match => {
+    const playedInThisMatch = new Set();
+
+    // 1. Quét đội hình xuất phát (dùng đúng thuộc tính slot.pos)
+    (match.starters || []).forEach(slot => {
+      if (String(slot.playerId) === String(playerId) && slot.pos) {
+        playedInThisMatch.add(slot.pos.trim());
+      }
+    });
+
+    // 2. Quét sự kiện thay người (nếu vào sân ở vị trí nào thì cộng thêm)
+    (match.events || []).forEach(ev => {
+      if (ev.type === 'sub' && String(ev.playerInId) === String(playerId) && ev.position) {
+        playedInThisMatch.add(ev.position.trim());
+      }
+    });
+
+    playedInThisMatch.forEach(pos => {
+      counts[pos] = (counts[pos] || 0) + 1;
+    });
+  });
+
+  return Object.entries(counts)
+    .map(([pos, matches]) => ({ pos, matches }))
+    .sort((a, b) => b.matches - a.matches);
+}
 </script>
 </body>
 </html>
