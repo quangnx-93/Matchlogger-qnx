@@ -5314,7 +5314,7 @@ function commitSubEvent(playerInId) {
 
   saveState();
   closeModal('modal-sub');
-  renderMatchLogger();
+  renderLiveTab();
   showToast('Đã ghi nhận thay người!', 'success');
 }
 
@@ -5927,13 +5927,12 @@ function buildPositionOptionsHtml(selectedVal = '') {
             <select data-action="edit-ev-field" data-idx="${idx}" data-field="playerInId" class="flex-1 h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 text-[10px] font-bold">
               ${squadOpts.replace(`value="${ev.playerInId}"`, `value="${ev.playerInId}" selected`)}
             </select>
-            <select data-field="position"
-  class="h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-bold text-sky-300 shrink-0"
-  title="Vị trí thi đấu trên sân của cầu thủ vào thay">
-  ${buildPositionOptionsHtml(ev.position || '')}
-</select>
-const posVal = row.querySelector('[data-field="position"]')?.value || '';
-ev.position = posVal;
+            <select data-action="edit-ev-field" data-idx="${idx}" data-field="position"
+              onchange="if (editMatchDraft && editMatchDraft.events[${idx}]) editMatchDraft.events[${idx}].position = this.value;"
+              class="h-7 px-1.5 rounded bg-slate-900 border border-slate-700 text-[11px] font-bold text-sky-300 shrink-0"
+              title="Vị trí thi đấu trên sân của cầu thủ vào thay">
+              ${buildPositionOptionsHtml(ev.position || '')}
+            </select>
           `;
         } else if (ev.type === 'yellow') {
           fieldsHtml = `
@@ -8257,17 +8256,32 @@ function getPlayerDetailedPositions(playerId) {
   (state.matches || []).forEach(match => {
     const playedInThisMatch = new Set();
 
-    // 1. Quét đội hình xuất phát (dùng đúng thuộc tính slot.pos)
+    // Map vị trí xuất phát: playerId -> pos
+    const posMap = {};
     (match.starters || []).forEach(slot => {
-      if (String(slot.playerId) === String(playerId) && slot.pos) {
-        playedInThisMatch.add(slot.pos.trim());
+      if (slot.playerId && slot.pos) {
+        posMap[String(slot.playerId)] = slot.pos.trim();
+        if (String(slot.playerId) === String(playerId)) {
+          playedInThisMatch.add(slot.pos.trim());
+        }
       }
     });
 
-    // 2. Quét sự kiện thay người (nếu vào sân ở vị trí nào thì cộng thêm)
-    (match.events || []).forEach(ev => {
-      if (ev.type === 'sub' && String(ev.playerInId) === String(playerId) && ev.position) {
-        playedInThisMatch.add(ev.position.trim());
+    // Quét thay người theo thứ tự thời gian (để bắt cả trường hợp thay người kép)
+    const subs = (match.events || [])
+      .filter(ev => ev.type === 'sub')
+      .sort((a, b) => (Number(a.minute) || 0) - (Number(b.minute) || 0));
+
+    subs.forEach(ev => {
+      const explicitPos = (ev.position || '').trim();
+      const inheritedPos = posMap[String(ev.playerOutId)] || '';
+      const finalPos = explicitPos || inheritedPos;
+
+      if (finalPos && ev.playerInId) {
+        posMap[String(ev.playerInId)] = finalPos; // Cập nhật để người sau kế thừa tiếp
+        if (String(ev.playerInId) === String(playerId)) {
+          playedInThisMatch.add(finalPos);
+        }
       }
     });
 
