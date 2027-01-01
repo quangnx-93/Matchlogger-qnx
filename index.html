@@ -180,18 +180,6 @@
           </svg>
           <span class="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-none">Đội hình</span>
         </button>
-
-        <button type="button" id="nav-tactical" data-action="switch-tab" data-tab="tactical"
-          class="flex-1 lg:flex-none h-12 lg:h-10 rounded-xl lg:rounded-lg flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 px-0.5 lg:px-3 lg:gap-2.5 lg:text-xs transition">
-          <svg class="w-5 h-5 lg:w-4 lg:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
-            <circle cx="8" cy="10" r="2"></circle>
-            <path d="M14 14l4-4m0 0h-3m3 0v3"></path>
-            <circle cx="15" cy="16" r="2"></circle>
-          </svg>
-          <span class="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-none">Sa bàn</span>
-        </button>
-
         <button type="button" id="nav-live" data-action="switch-tab" data-tab="live"
           class="flex-1 lg:flex-none h-12 lg:h-10 rounded-xl lg:rounded-lg flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 px-0.5 lg:px-3 lg:gap-2.5 lg:text-xs transition relative">
           <div class="relative shrink-0">
@@ -204,6 +192,28 @@
           </div>
           <span class="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-none">Trận đấu</span>
         </button>
+        <button type="button" id="nav-players" data-action="switch-tab" data-tab="players"
+          class="flex-1 lg:flex-none h-12 lg:h-10 rounded-xl lg:rounded-lg flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 px-0.5 lg:px-3 lg:gap-2.5 lg:text-xs transition">
+          <svg class="w-5 h-5 lg:w-4 lg:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-none">Cầu thủ</span>
+        </button>
+        <button type="button" id="nav-tactical" data-action="switch-tab" data-tab="tactical"
+          class="flex-1 lg:flex-none h-12 lg:h-10 rounded-xl lg:rounded-lg flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 px-0.5 lg:px-3 lg:gap-2.5 lg:text-xs transition">
+          <svg class="w-5 h-5 lg:w-4 lg:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+            <circle cx="8" cy="10" r="2"></circle>
+            <path d="M14 14l4-4m0 0h-3m3 0v3"></path>
+            <circle cx="15" cy="16" r="2"></circle>
+          </svg>
+          <span class="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-none">Sa bàn</span>
+        </button>
+
+
 
         <button type="button" id="nav-history" data-action="switch-tab" data-tab="history"
           class="flex-1 lg:flex-none h-12 lg:h-10 rounded-xl lg:rounded-lg flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 px-0.5 lg:px-3 lg:gap-2.5 lg:text-xs transition">
@@ -1124,8 +1134,100 @@
             </table>
           </div>
         </section>
-      </main>
+      </section>
 
+      </main>
+              <!-- TAB MỚI: CẦU THỦ & CHIỀU SÂU ĐỘI HÌNH (SQUAD DEPTH) -->
+<section id="tab-players" class="hidden h-full">
+  <div class="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-3 h-full items-start">
+
+    <!-- CỘT TRÁI: QUẢN LÝ DANH SÁCH TOÀN ĐỘI -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 max-h-[calc(100vh-88px)]">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-s font-black uppercase tracking-wide text-emerald-400">Danh sách toàn đội</h2>
+          <p id="squad-count-label" class="text-[10px] text-slate-400 font-semibold">0 cầu thủ</p>
+        </div>
+        <button type="button" data-action="open-add-player"
+          class="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] flex items-center gap-1 transition">
+          + Thêm cầu thủ
+        </button>
+      </div>
+
+      <!-- Tìm kiếm + Lọc tuyến -->
+      <input type="text" id="squad-search-input" placeholder="Tìm tên hoặc số áo..."
+        class="w-full h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" />
+
+      <div id="squad-pos-filters" class="grid grid-cols-5 gap-1 text-[10px] font-black">
+        <button type="button" data-squad-filter="ALL" class="h-7 rounded-lg bg-emerald-600 text-white">Tất cả</button>
+        <button type="button" data-squad-filter="GK" class="h-7 rounded-lg bg-slate-950 text-slate-400 border border-slate-800">GK</button>
+        <button type="button" data-squad-filter="DF" class="h-7 rounded-lg bg-slate-950 text-slate-400 border border-slate-800">DF</button>
+        <button type="button" data-squad-filter="MF" class="h-7 rounded-lg bg-slate-950 text-slate-400 border border-slate-800">MF</button>
+        <button type="button" data-squad-filter="FW" class="h-7 rounded-lg bg-slate-950 text-slate-400 border border-slate-800">FW</button>
+      </div>
+
+      <!-- Chú thích nhỏ trạng thái -->
+      <div class="flex items-center justify-between text-[9px] text-slate-400 px-0.5">
+        <span>🟢 Sẵn sàng • 🟡 Theo dõi • 🔴 Chấn thương</span>
+        <span class="text-sky-400 font-bold">Chạm → chọn ô sân</span>
+      </div>
+
+      <!-- Danh sách cầu thủ (scroll độc lập) -->
+      <div id="squad-player-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+        <!-- JS sẽ tự động render -->
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: SÂN BÓNG CHIỀU SÂU ĐỘI HÌNH (SQUAD DEPTH CHART) -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5">
+      <!-- Toolbar sân bóng -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-s font-black uppercase tracking-wide text-white">Sơ đồ chiều sâu đội hình (Squad Depth)</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="depth-formation-select"
+            class="h-8 px-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-black text-white">
+            <option value="4-3-3">4-3-3</option>
+            <option value="4-2-3-1">4-2-3-1</option>
+            <option value="3-4-3">3-4-3</option>
+            <option value="4-4-2">4-4-2</option>
+            <option value="3-5-2">3-5-2</option>
+          </select>
+          <button type="button" id="btn-depth-autofill"
+            class="h-8 px-2.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 font-black text-[11px] transition"
+            title="Tự động điền từ lịch sử vị trí đã thi đấu">
+            ✨ Tự điền từ lịch sử
+          </button>
+          <button type="button" id="btn-depth-clear"
+            class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-[11px] transition">
+            Xóa sân
+          </button>
+          <button type="button" id="btn-export-depth-img"
+            class="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[11px] flex items-center gap-1 transition">
+            📸 Xuất ảnh Squad Depth
+          </button>
+        </div>
+      </div>
+
+      <!-- Chú thích vị trí chính / phụ -->
+      <div class="flex items-center gap-3 text-[10px] text-slate-400 px-1">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-900 border border-emerald-400/80 inline-block"></span> Vị trí chính (Sáng)</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-900/60 border border-slate-600 inline-block"></span> Vị trí phụ (Dịu)</span>
+        <span class="text-slate-500">• Bấm icon <strong class="text-slate-300">★</strong> để đổi Chính/Phụ, <strong class="text-rose-400">×</strong> để gỡ</span>
+      </div>
+
+      <!-- Sân bóng Squad Depth -->
+      <div id="depth-pitch-container"
+        class="relative w-full rounded-2xl overflow-hidden border border-white/15 p-3"
+        style="min-height: 620px; background: repeating-linear-gradient(to bottom, #116530 0px, #116530 64px, #0f5629 64px, #0f5629 128px);">
+        <!-- JS sẽ render các hàng vị trí (ST, LW, RW, CM, CB, GK...) vào đây -->
+      </div>
+    </div>
+
+  </div>
+</section>
     </div>
 
   </div>
@@ -1367,7 +1469,38 @@
             </select>
           </div>
         </div>
-
+<!-- 4 TRƯỜNG MỚI: CHÂN THUẬN, TRẠNG THÁI, NĂM SINH, CHIỀU CAO -->
+<div class="grid grid-cols-2 gap-2 mt-2">
+  <div>
+    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Chân thuận</label>
+    <select id="player-input-foot"
+      class="w-full h-8 px-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-white font-bold">
+      <option value="">-- Chưa chọn --</option>
+      <option value="R">Phải (R)</option>
+      <option value="L">Trái (L)</option>
+      <option value="B">Hai chân (L/R)</option>
+    </select>
+  </div>
+  <div>
+    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Trạng thái</label>
+    <select id="player-input-status"
+      class="w-full h-8 px-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-white font-bold">
+      <option value="fit">🟢 Sẵn sàng</option>
+      <option value="doubtful">🟡 Theo dõi / Nhẹ</option>
+      <option value="injured">🔴 Chấn thương / Treo giò</option>
+    </select>
+  </div>
+  <div>
+    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Năm sinh</label>
+    <input type="number" id="player-input-birthyear" placeholder="VD: 2007"
+      class="w-full h-8 px-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-white" />
+  </div>
+  <div>
+    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Chiều cao (cm)</label>
+    <input type="number" id="player-input-height" placeholder="VD: 178"
+      class="w-full h-8 px-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-white" />
+  </div>
+</div>
         <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1.5">
           <div class="flex items-center gap-2 min-w-0">
             <div id="roster-avatar-preview" class="w-8 h-8 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-black text-slate-400">
@@ -2442,7 +2575,7 @@ function getCurrentPlayerPosition(match, playerId) {
     }
 
     function switchTab(tabName) {
-      const validTabs = ['lineup', 'tactical', 'live', 'history', 'dashboard'];
+      const validTabs = ['lineup', 'players', 'tactical', 'live', 'history', 'dashboard'];
       const targetTab = validTabs.includes(tabName) ? tabName : 'lineup';
       state.activeTab = targetTab;
       saveState(true);
@@ -2461,11 +2594,13 @@ function getCurrentPlayerPosition(match, playerId) {
       });
 
       if (targetTab === 'lineup') renderLineupTab();
+      else if (targetTab === 'players') renderPlayersTab();
       else if (targetTab === 'tactical') renderTacticalTab();
       else if (targetTab === 'live') renderLiveTab();
       else if (targetTab === 'history') renderHistoryTab();
       else if (targetTab === 'dashboard') renderDashboardTab();
     }
+
 
     // =========================================================================
     // TEAM MANAGEMENT
@@ -2902,13 +3037,19 @@ function getCurrentPlayerPosition(match, playerId) {
       reader.readAsDataURL(file);
     }
 
-    function saveRosterPlayer() {
+function saveRosterPlayer() {
       const team = getActiveTeam();
       if (!team) return;
       const editId = document.getElementById('roster-edit-player-id').value;
       const number = Number(document.getElementById('roster-input-number').value);
       const name = (document.getElementById('roster-input-name').value || '').trim();
       const pos = document.getElementById('roster-input-pos').value || 'MF';
+
+      // Đọc 4 trường mới
+      const preferredFoot = document.getElementById('player-input-foot')?.value || '';
+      const status = document.getElementById('player-input-status')?.value || 'fit';
+      const birthYear = document.getElementById('player-input-birthyear')?.value || '';
+      const heightCm = document.getElementById('player-input-height')?.value || '';
 
       if (!number || !name) {
         return showToast('Vui lòng nhập đầy đủ số áo và tên cầu thủ', 'warning');
@@ -2921,6 +3062,10 @@ function getCurrentPlayerPosition(match, playerId) {
           p.name = name;
           p.pos = pos;
           p.avatar = rosterDraftAvatar;
+          p.preferredFoot = preferredFoot;
+          p.status = status;
+          p.birthYear = birthYear;
+          p.heightCm = heightCm;
         }
         showToast(`Đã cập nhật #${number} ${name}`, 'success');
       } else {
@@ -2930,6 +3075,10 @@ function getCurrentPlayerPosition(match, playerId) {
           name,
           pos,
           avatar: rosterDraftAvatar,
+          preferredFoot,
+          status,
+          birthYear,
+          heightCm,
           hidden: false
         });
         showToast(`Đã thêm #${number} ${name}`, 'success');
@@ -2940,6 +3089,7 @@ function getCurrentPlayerPosition(match, playerId) {
       renderRosterModalList();
       renderTeamHeader();
       renderLineupTab();
+      if (typeof renderPlayersTab === 'function') renderPlayersTab();
     }
 
     function startEditRosterPlayer(playerId) {
@@ -2949,6 +3099,10 @@ function getCurrentPlayerPosition(match, playerId) {
       document.getElementById('roster-input-number').value = p.number;
       document.getElementById('roster-input-name').value = p.name;
       document.getElementById('roster-input-pos').value = p.pos;
+      if (document.getElementById('player-input-foot')) document.getElementById('player-input-foot').value = p.preferredFoot || '';
+      if (document.getElementById('player-input-status')) document.getElementById('player-input-status').value = p.status || 'fit';
+      if (document.getElementById('player-input-birthyear')) document.getElementById('player-input-birthyear').value = p.birthYear || '';
+      if (document.getElementById('player-input-height')) document.getElementById('player-input-height').value = p.heightCm || '';
       updateRosterAvatarPreview(p.avatar || '');
       document.getElementById('btn-save-roster-player').textContent = '✓ Lưu thông tin cầu thủ';
       document.getElementById('btn-cancel-roster-edit').classList.remove('hidden');
@@ -2959,10 +3113,15 @@ function getCurrentPlayerPosition(match, playerId) {
       document.getElementById('roster-input-number').value = '';
       document.getElementById('roster-input-name').value = '';
       document.getElementById('roster-input-pos').value = 'MF';
+      if (document.getElementById('player-input-foot')) document.getElementById('player-input-foot').value = '';
+      if (document.getElementById('player-input-status')) document.getElementById('player-input-status').value = 'fit';
+      if (document.getElementById('player-input-birthyear')) document.getElementById('player-input-birthyear').value = '';
+      if (document.getElementById('player-input-height')) document.getElementById('player-input-height').value = '';
       updateRosterAvatarPreview('');
       document.getElementById('btn-save-roster-player').textContent = '+ Thêm cầu thủ vào đội';
       document.getElementById('btn-cancel-roster-edit').classList.add('hidden');
     }
+
 
     function renderRosterModalList() {
       const team = getActiveTeam();
@@ -8353,6 +8512,687 @@ function getPlayerDetailedPositions(playerId) {
     .map(([pos, matches]) => ({ pos, matches }))
     .sort((a, b) => b.matches - a.matches);
 }
+// =========================================================
+// TAB CẦU THỦ & SƠ ĐỒ CHIỀU SÂU ĐỘI HÌNH (SQUAD DEPTH CHART)
+// =========================================================
+
+let squadFilterPos = 'ALL';
+let squadSearchText = '';
+let selectedDepthPlayerId = null;
+
+// Cấu hình các ô vị trí trên sân theo sơ đồ
+const DEPTH_FORMATION_LAYOUTS = {
+  '4-3-3': [
+    ['LW', 'ST', 'RW'],
+    ['LCM', 'CDM', 'RCM'],
+    ['LB', 'LCB', 'RCB', 'RB'],
+    ['GK']
+  ],
+  '4-2-3-1': [
+    ['ST'],
+    ['LW', 'CAM', 'RW'],
+    ['LDM', 'RDM'],
+    ['LB', 'LCB', 'RCB', 'RB'],
+    ['GK']
+  ],
+  '3-4-3': [
+    ['LW', 'ST', 'RW'],
+    ['LM', 'LCM', 'RCM', 'RM'],
+    ['LCB', 'CB', 'RCB'],
+    ['GK']
+  ],
+  '4-4-2': [
+    ['LS', 'RS'],
+    ['LM', 'LCM', 'RCM', 'RM'],
+    ['LB', 'LCB', 'RCB', 'RB'],
+    ['GK']
+  ],
+  '3-5-2': [
+    ['LS', 'RS'],
+    ['LWB', 'LCM', 'CDM', 'RCM', 'RWB'],
+    ['LCB', 'CB', 'RCB'],
+    ['GK']
+  ]
+};
+
+function ensureDepthChartState(team) {
+  if (!team) return { formation: '4-3-3', slots: {} };
+  if (!team.depthChart) {
+    team.depthChart = { formation: '4-3-3', slots: {} };
+  }
+  if (!team.depthChart.slots) team.depthChart.slots = {};
+  return team.depthChart;
+}
+
+function getStatusDot(status) {
+  if (status === 'injured') return '🔴';
+  if (status === 'doubtful') return '🟡';
+  return '🟢';
+}
+
+function getFootBadge(foot) {
+  if (foot === 'L') return '<span class="px-1 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black">L</span>';
+  if (foot === 'R') return '<span class="px-1 rounded bg-slate-700/80 text-slate-300 text-[9px] font-black">R</span>';
+  if (foot === 'B') return '<span class="px-1 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">L/R</span>';
+  return '';
+}
+
+function renderPlayersTab() {
+  const team = getActiveTeam();
+  if (!team) return;
+  ensureDepthChartState(team);
+
+  renderSquadLeftList(team);
+  renderDepthPitch(team);
+}
+
+// 1. Vẽ cột trái: Danh sách toàn đội (Đã fix lọc p.pos + thêm nút Sửa ✏️ + cuộn gọn)
+function renderSquadLeftList(team) {
+  const listEl = document.getElementById('squad-player-list');
+  const countEl = document.getElementById('squad-count-label');
+  if (!listEl) return;
+
+  const players = (team.players || []).filter(p => {
+    const posVal = (p.pos || p.position || '').toUpperCase();
+    const matchPos = squadFilterPos === 'ALL' || posVal === squadFilterPos;
+    const q = squadSearchText.trim().toLowerCase();
+    const matchQ = !q || (p.name || '').toLowerCase().includes(q) || String(p.number || '').includes(q);
+    return matchPos && matchQ;
+  }).sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999));
+
+  if (countEl) countEl.textContent = `${players.length} / ${(team.players || []).length} cầu thủ`;
+
+  if (!players.length) {
+    listEl.innerHTML = `<div class="text-center py-8 text-[11px] text-slate-500">Không có cầu thủ phù hợp.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = players.map(p => {
+    const isSelected = selectedDepthPlayerId === p.id;
+    const posLabel = (p.pos || p.position || '?').toUpperCase();
+    const meta = [
+      p.birthYear ? `SN ${p.birthYear}` : '',
+      p.heightCm ? `${p.heightCm}cm` : ''
+    ].filter(Boolean).join(' • ');
+
+    return `
+      <div draggable="true"
+        data-depth-drag-player="${esc(p.id)}"
+        data-depth-select-player="${esc(p.id)}"
+        class="p-2 rounded-xl border transition cursor-pointer flex items-center gap-2 ${
+          isSelected
+            ? 'bg-emerald-500/15 border-emerald-400/70'
+            : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+        }">
+        <!-- Số áo / Avatar -->
+        <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 overflow-hidden shrink-0 flex items-center justify-center font-black text-xs text-amber-300">
+          ${p.avatar ? `<img src="${esc(p.avatar)}" class="w-full h-full object-cover" />` : esc(p.number ?? '?')}
+        </div>
+
+        <!-- Thông tin -->
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px]">${getStatusDot(p.status)}</span>
+            <span class="text-[11px] font-black text-white truncate">#${esc(p.number ?? '')} ${esc(p.name || '')}</span>
+            ${getFootBadge(p.preferredFoot)}
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+            <span class="font-bold text-sky-400">${esc(posLabel)}</span>
+            ${meta ? `<span>• ${esc(meta)}</span>` : ''}
+          </div>
+        </div>
+
+        <!-- Nút nhanh: Sửa cầu thủ & Thống kê cá nhân -->
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-depth-edit-player="${esc(p.id)}"
+            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-amber-500/25 text-amber-300 text-xs flex items-center justify-center"
+            title="Chỉnh sửa thông tin cầu thủ">
+            ✏️
+          </button>
+          <button type="button" data-action="open-player-stats" data-player-id="${esc(p.id)}"
+            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-xs flex items-center justify-center"
+            title="Xem hồ sơ & thống kê">
+            📊
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Sự kiện chọn cầu thủ để bấm vào ô trên sân
+  listEl.querySelectorAll('[data-depth-select-player]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const pid = el.dataset.depthSelectPlayer;
+      selectedDepthPlayerId = (selectedDepthPlayerId === pid) ? null : pid;
+      renderSquadLeftList(team);
+    });
+    el.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', el.dataset.depthDragPlayer);
+      selectedDepthPlayerId = el.dataset.depthDragPlayer;
+    });
+  });
+
+  // Sự kiện bấm nút Sửa ✏️ -> Mở modal Quản lý cầu thủ & nạp sẵn dữ liệu cầu thủ đó
+  listEl.querySelectorAll('[data-depth-edit-player]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pid = btn.dataset.depthEditPlayer;
+      if (typeof openRosterModal === 'function') {
+        openRosterModal();
+      } else {
+        const modal = document.getElementById('modal-roster') || document.getElementById('modal-manage-players');
+        if (modal) modal.classList.remove('hidden');
+      }
+      if (typeof startEditRosterPlayer === 'function') {
+        startEditRosterPlayer(pid);
+      }
+    });
+  });
+}
+
+// Helper màu chấm trạng thái (dùng chấm tròn CSS thuần để không bị lỗi/lệch khi xuất ảnh)
+function getStatusDotHtml(status) {
+  const color = status === 'injured'
+    ? '#ef4444' // Đỏ
+    : status === 'doubtful'
+      ? '#f59e0b' // Vàng
+      : '#22c55e'; // Xanh lá
+  return `<span class="depth-status-dot" style="position:absolute; bottom:1px; right:1px; width:14px; height:14px; border-radius:9999px; background:${color}; border:2.5px solid #0f172a; box-sizing:border-box; z-index:2;"></span>`;
+}
+
+// Chia tên đầy đủ thành 2 dòng gọn gàng (dùng 2 thẻ div riêng biệt để html2canvas không đè chữ)
+function formatFullPlayerName2Lines(fullName) {
+  const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 2) {
+    return `<div style="line-height:1.35; display:block;">${esc(parts.join(' '))}</div>`;
+  }
+  return `
+    <div style="line-height:1.35; display:block;">${esc(parts.slice(0, 2).join(' '))}</div>
+    <div style="line-height:1.35; display:block;">${esc(parts.slice(2).join(' '))}</div>
+  `;
+}
+
+// 2. Vẽ cột phải: Sân bóng Squad Depth (LW/RW dạt biên + CDM tụt + Avatar & Status Dot rõ nét)
+function renderDepthPitch(team) {
+  const pitch = document.getElementById('depth-pitch-container');
+  const sel = document.getElementById('depth-formation-select');
+  if (!pitch) return;
+
+  const dc = ensureDepthChartState(team);
+  if (sel) sel.value = dc.formation || '4-3-3';
+  const rows = DEPTH_FORMATION_LAYOUTS[dc.formation] || DEPTH_FORMATION_LAYOUTS['4-3-3'];
+  const playersMap = {};
+  (team.players || []).forEach(p => { playersMap[p.id] = p; });
+
+  const pitchLinesHtml = `
+    <svg class="pointer-events-none absolute inset-0 w-full h-full z-0 opacity-65" viewBox="0 0 1000 720" preserveAspectRatio="none">
+      <rect x="0" y="0" width="1000" height="72" fill="#116530" />
+      <rect x="0" y="72" width="1000" height="72" fill="#0f5629" />
+      <rect x="0" y="144" width="1000" height="72" fill="#116530" />
+      <rect x="0" y="216" width="1000" height="72" fill="#0f5629" />
+      <rect x="0" y="288" width="1000" height="72" fill="#116530" />
+      <rect x="0" y="360" width="1000" height="72" fill="#0f5629" />
+      <rect x="0" y="432" width="1000" height="72" fill="#116530" />
+      <rect x="0" y="504" width="1000" height="72" fill="#0f5629" />
+      <rect x="0" y="576" width="1000" height="72" fill="#116530" />
+      <rect x="0" y="648" width="1000" height="72" fill="#0f5629" />
+      <rect x="18" y="18" width="964" height="684" rx="10" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <line x1="18" y1="360" x2="982" y2="360" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <circle cx="500" cy="360" r="88" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <circle cx="500" cy="360" r="5" fill="rgba(255,255,255,0.85)" />
+      <rect x="260" y="18" width="480" height="120" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <rect x="380" y="18" width="240" height="46" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <rect x="260" y="582" width="480" height="120" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+      <rect x="380" y="656" width="240" height="46" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="3" />
+    </svg>
+  `;
+
+  pitch.innerHTML = `
+    ${pitchLinesHtml}
+    <div class="relative z-10 flex flex-col justify-between gap-4 h-full min-h-[640px] px-2 py-2">
+      ${rows.map(row => {
+        // Nếu hàng có LW & RW thì đẩy dạt rộng ra 2 biên
+        const isWingRow = row.includes('LW') && row.includes('RW');
+        const rowAlignClass = isWingRow
+          ? 'flex items-start justify-between gap-3 w-full px-1'
+          : 'flex items-start justify-center gap-3 w-full';
+
+        return `
+
+        <div class="${rowAlignClass}">
+          ${row.map(pos => {
+            const entries = Array.isArray(dc.slots[pos]) ? dc.slots[pos] : [];
+            const extraOffset = (dc.formation === '4-3-3' && pos === 'CDM') ? 'mt-[120px]' : '';
+
+            return `
+              <div data-depth-slot="${pos}"
+                class="flex-1 min-w-0 ${extraOffset} rounded-xl bg-slate-950/80 backdrop-blur-sm border border-white/25 hover:border-amber-300/80 p-1.5 flex flex-col gap-1.5 transition shadow-lg">
+                <div class="flex items-center justify-between px-1 pb-1 border-b border-white/15">
+                  <span class="depth-slot-title text-[11px] font-black text-amber-300 tracking-wide leading-normal">${pos}</span>
+                  <span class="depth-slot-count text-[9.5px] font-bold text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded leading-normal">${entries.length}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 flex-1 items-start justify-items-center">
+                  ${entries.length === 0
+                    ? `<div class="col-span-3 text-[10px] text-slate-500 text-center py-5 font-semibold w-full">Trống • Chạm để thêm</div>`
+                    : entries.map((item, idx) => {
+                        const p = playersMap[item.playerId];
+                        if (!p) return '';
+                        const isPrimary = item.role !== 'secondary';
+                        const isInjured = p.status === 'injured';
+                        const footBadge = p.preferredFoot === 'L'
+                          ? `<span class="depth-meta-badge px-1 rounded bg-sky-500/20 text-sky-300 text-[8px] font-black">L</span>`
+                          : p.preferredFoot === 'R'
+                            ? `<span class="depth-meta-badge px-1 rounded bg-slate-700/80 text-slate-200 text-[8px] font-black">R</span>`
+                            : p.preferredFoot === 'B'
+                              ? `<span class="depth-meta-badge px-1 rounded bg-emerald-500/20 text-emerald-300 text-[8px] font-black">L/R</span>`
+                              : '';
+                        const metaParts = [
+                          p.birthYear ? `${esc(p.birthYear)}` : '',
+                          p.heightCm ? `${esc(p.heightCm)}cm` : ''
+                        ].filter(Boolean).join('•');
+
+                        return `
+                          <div class="depth-player-card relative flex flex-col items-center gap-1 p-1 rounded-lg border w-full max-w-[92px] ${
+                            isPrimary
+                              ? 'bg-slate-900/95 border-emerald-400/75 text-white'
+                              : 'bg-slate-900/60 border-slate-600/70 text-slate-300'
+                          } ${isInjured ? 'opacity-65' : ''}">
+                            <!-- Nút Chính/Phụ & Gỡ -->
+                            <button type="button" data-depth-toggle="${pos}" data-idx="${idx}" class="absolute top-0.5 left-0.5 text-[9px] text-amber-300 hover:scale-110 z-10" title="Đổi Chính/Phụ">${isPrimary ? '★' : '☆'}</button>
+                            <button type="button" data-depth-remove="${pos}" data-idx="${idx}" class="absolute top-0 right-1 text-[11px] text-rose-400 hover:text-rose-300 font-black z-10" title="Gỡ khỏi vị trí">×</button>
+
+                            <!-- Avatar gọn 52px cho giao diện web (3 người/1 hàng cực đều) -->
+                            <div class="relative w-[52px] h-[52px] shrink-0 mt-1">
+                              <div class="w-[52px] h-[52px] rounded-full bg-slate-800 border-2 ${isPrimary ? 'border-emerald-400/80' : 'border-slate-500'} overflow-hidden flex items-center justify-center font-black text-base text-amber-300">
+                                ${p.avatar
+                                  ? `<img src="${esc(p.avatar)}" class="w-full h-full object-cover" />`
+                                  : `<span class="depth-avatar-num">${esc(p.number ?? '?')}</span>`}
+                              </div>
+                              <span class="depth-jersey-badge absolute -top-1 -left-1 px-1 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px] leading-none shadow">${esc(p.number ?? '')}</span>
+                              ${getStatusDotHtml(p.status)}
+                            </div>
+
+                            <!-- Tên đầy đủ 2 dòng gọn gàng -->
+                            <div class="w-full text-center flex flex-col items-center gap-0.5">
+                              <div class="depth-player-name text-[9.5px] font-black leading-tight ${isPrimary ? 'text-white' : 'text-slate-200'}">
+                                ${formatFullPlayerName2Lines(p.name)}
+                              </div>
+                              <div class="depth-player-meta flex items-center justify-center gap-0.5 text-[8.5px] text-slate-400 font-semibold leading-none">
+                                ${footBadge}
+                                ${metaParts ? `<span class="depth-meta-text">${metaParts}</span>` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;}).join('')}
+  </div>
+      `;
+
+  // Sự kiện bấm vào ô vị trí để thêm cầu thủ đang chọn
+  pitch.querySelectorAll('[data-depth-slot]').forEach(slotEl => {
+    const pos = slotEl.dataset.depthSlot;
+
+    slotEl.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      if (!selectedDepthPlayerId) return;
+      addPlayerToDepthSlot(team, pos, selectedDepthPlayerId);
+    });
+
+    slotEl.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      slotEl.classList.add('border-amber-300');
+    });
+    slotEl.addEventListener('dragleave', () => {
+      slotEl.classList.remove('border-amber-300');
+    });
+    slotEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      slotEl.classList.remove('border-amber-300');
+      const pid = e.dataTransfer.getData('text/plain') || selectedDepthPlayerId;
+      if (pid) addPlayerToDepthSlot(team, pos, pid);
+    });
+  });
+
+  // Đổi vai trò Chính / Phụ
+  pitch.querySelectorAll('[data-depth-toggle]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pos = btn.dataset.depthToggle;
+      const idx = Number(btn.dataset.idx);
+      const item = dc.slots[pos]?.[idx];
+      if (!item) return;
+      item.role = item.role === 'secondary' ? 'primary' : 'secondary';
+      saveState();
+      renderDepthPitch(team);
+    });
+  });
+
+  // Gỡ cầu thủ khỏi ô vị trí
+  pitch.querySelectorAll('[data-depth-remove]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pos = btn.dataset.depthRemove;
+      const idx = Number(btn.dataset.idx);
+      dc.slots[pos].splice(idx, 1);
+      saveState();
+      renderDepthPitch(team);
+    });
+  });
+}
+
+function addPlayerToDepthSlot(team, pos, playerId) {
+  const dc = ensureDepthChartState(team);
+  if (!Array.isArray(dc.slots[pos])) dc.slots[pos] = [];
+  if (dc.slots[pos].some(x => x.playerId === playerId)) {
+    showToast('Cầu thủ này đã có trong ô vị trí ' + pos, 'info');
+    return;
+  }
+  // Nếu đã có vị trí chính ở ô khác thì tự động đặt ô mới là phụ (có thể bấm ★ đổi lại)
+  const hasPrimaryAnywhere = Object.values(dc.slots).some(list =>
+    Array.isArray(list) && list.some(x => x.playerId === playerId && x.role !== 'secondary')
+  );
+  dc.slots[pos].push({
+    playerId,
+    role: hasPrimaryAnywhere ? 'secondary' : 'primary'
+  });
+  saveState();
+  renderDepthPitch(team);
+}
+
+// 3. Tự động gợi ý điền từ lịch sử vị trí chi tiết đã thi đấu
+function autoFillDepthFromHistory() {
+  const team = getActiveTeam();
+  if (!team || typeof getPlayerDetailedPositions !== 'function') {
+    return showToast('Chưa tìm thấy hàm getPlayerDetailedPositions!', 'warning');
+  }
+  const dc = ensureDepthChartState(team);
+  dc.slots = {};
+  (team.players || []).forEach(p => {
+    const hist = getPlayerDetailedPositions(p.id) || [];
+    hist.forEach((h, idx) => {
+      const pos = h.pos;
+      if (!Array.isArray(dc.slots[pos])) dc.slots[pos] = [];
+      if (!dc.slots[pos].some(x => x.playerId === p.id)) {
+        dc.slots[pos].push({
+          playerId: p.id,
+          role: idx === 0 ? 'primary' : 'secondary'
+        });
+      }
+    });
+  });
+  saveState();
+  renderDepthPitch(team);
+  showToast('✨ Đã tự điền chiều sâu đội hình từ lịch sử trận đấu!', 'success');
+}
+
+// 4. Xuất ảnh Squad Depth sắc nét (Chuẩn ngang 1600px, không cắt mất Thủ môn GK, không dính tên, số áo giữa ô vàng)
+async function exportDepthChartImage() {
+  const pitch = document.getElementById('depth-pitch-container');
+  const team = getActiveTeam();
+  if (!pitch || typeof html2canvas === 'undefined') {
+    return showToast('Chưa sẵn sàng thư viện html2canvas!', 'danger');
+  }
+  showToast('⏳ Đang xuất ảnh Squad Depth...', 'info');
+
+  const clone = pitch.cloneNode(true);
+  clone.querySelectorAll('button').forEach(b => b.remove());
+
+  // 1. FIX MẤT THỦ MÔN (GK): Mở rộng chiều ngang 1760px để đủ không gian thoáng cho các khoảng cách đỏ
+  Object.assign(clone.style, {
+    position: 'fixed',
+    top: '-9999px',
+    left: '-9999px',
+    width: '1760px',
+    height: 'auto',
+    minHeight: '990px',
+    padding: '32px 40px 44px 40px',
+    boxSizing: 'border-box',
+    overflow: 'visible',
+    background: '#0f5629'
+  });
+
+ // NỚI RỘNG CÁC KHOẢNG TRỐNG GIỮA CÁC TUYẾN (DỌC) VÀ GIỮA CÁC Ô (NGANG)
+  const pitchRowsWrapper = clone.querySelector('.relative.z-10.flex-col');
+  if (pitchRowsWrapper) {
+    pitchRowsWrapper.style.gap = '44px';
+    Array.from(pitchRowsWrapper.children).forEach(rowEl => {
+      rowEl.style.gap = '28px';
+    });
+  }
+
+  // KHÔI PHỤC BỐ CỤC Ô VỊ TRÍ & THẺ CẦU THỦ KHI XUẤT ẢNH (giống bản đẹp SquadDepth_U19_PVF (25))
+  clone.querySelectorAll('[data-depth-slot]').forEach(slotEl => {
+    slotEl.style.flex = '0 1 auto';
+    slotEl.style.width = 'auto';
+    slotEl.style.minWidth = '250px';
+    slotEl.style.maxWidth = '420px';
+    slotEl.style.padding = '10px';
+
+    // Chuyển grid-cols-3 trên web về lại flex tụ giữa khi xuất ảnh
+    const listWrap = slotEl.querySelector('.grid-cols-3, .flex-wrap');
+    if (listWrap) {
+      listWrap.style.display = 'flex';
+      listWrap.style.flexWrap = 'wrap';
+      listWrap.style.justifyContent = 'center';
+      listWrap.style.alignItems = 'flex-start';
+      listWrap.style.gap = '10px';
+    }
+
+    // Phóng to lại thẻ cầu thủ & avatar cho ảnh xuất sắc nét
+    slotEl.querySelectorAll('.depth-player-card').forEach(card => {
+      card.style.width = '116px';
+      card.style.maxWidth = 'none';
+      card.style.padding = '8px 6px';
+    });
+    slotEl.querySelectorAll('.relative.shrink-0').forEach(avWrap => {
+      avWrap.style.width = '72px';
+      avWrap.style.height = '72px';
+      const inner = avWrap.querySelector('.rounded-full');
+      if (inner) {
+        inner.style.width = '72px';
+        inner.style.height = '72px';
+      }
+    });
+  });
+
+  // TỐI ƯU RIÊNG HÀNG HẬU VỆ (4 ô: LB, LCB, RCB, RB): Khóa cứng trung điểm từng ô bằng position:absolute + translateX(-50%)
+  const defCenters = {
+    LB: '11%',
+    LCB: '37.5%',
+    RCB: '62.5%',
+    RB: '89%'
+  };
+
+  ['LB', 'LCB', 'RCB', 'RB'].forEach(pos => {
+    const slotEl = clone.querySelector('[data-depth-slot="' + pos + '"]');
+    if (!slotEl) return;
+
+    // Đặt hàng hậu vệ thành vùng chứa cố định chiều cao để neo 4 ô theo tọa độ %
+    const defRow = slotEl.parentElement;
+    if (defRow) {
+      defRow.style.position = 'relative';
+      defRow.style.width = '100%';
+      defRow.style.minHeight = '210px';
+      defRow.style.display = 'block';
+    }
+
+    // Khóa cứng trung điểm (left % + translateX -50%) -> thêm người sẽ tự nở đều sang 2 bên
+    slotEl.style.position = 'absolute';
+    slotEl.style.left = defCenters[pos];
+    slotEl.style.transform = 'translateX(-50%)';
+    slotEl.style.top = (pos === 'LCB' || pos === 'RCB') ? '40px' : '0px';
+    slotEl.style.margin = '0';
+    slotEl.style.minWidth = '0';
+    slotEl.style.maxWidth = 'none';
+    slotEl.style.padding = '8px 6px';
+    slotEl.style.width = 'max-content';
+
+    const listWrap = slotEl.querySelector('.grid-cols-3, .flex-wrap');
+    if (listWrap) {
+      listWrap.style.gap = '6px';
+    }
+    slotEl.querySelectorAll('.depth-player-card').forEach(card => {
+      card.style.width = '106px';
+      card.style.padding = '6px 4px';
+    });
+    slotEl.querySelectorAll('.relative.shrink-0').forEach(avWrap => {
+      avWrap.style.width = '64px';
+      avWrap.style.height = '64px';
+      const inner = avWrap.querySelector('.rounded-full');
+      if (inner) {
+        inner.style.width = '64px';
+        inner.style.height = '64px';
+      }
+    });
+  });
+
+  // Đảm bảo SVG nền sân bóng giãn đều theo toàn bộ chiều cao thực tế
+  const svgBg = clone.querySelector('svg');
+  if (svgBg) {
+    svgBg.style.height = '100%';
+    svgBg.style.width = '100%';
+  }
+
+  // 2. FIX TÊN BỊ DÍNH CHỒNG: Bỏ flex & nowrap, ép hiển thị dạng block có lineHeight thoáng
+  clone.querySelectorAll('.depth-player-card').forEach(card => {
+    card.style.overflow = 'visible';
+  });
+
+  clone.querySelectorAll('.depth-player-name').forEach(el => {
+    el.style.display = 'block';
+    el.style.width = '100%';
+    el.style.overflow = 'visible';
+    el.style.whiteSpace = 'normal';
+    el.style.lineHeight = '1.35';
+    el.style.textAlign = 'center';
+    el.style.position = 'static';
+    el.style.marginTop = '2px';
+    el.querySelectorAll('div').forEach((line, i) => {
+      line.style.display = 'block';
+      line.style.lineHeight = '1.35';
+      line.style.position = 'relative';
+      line.style.top = '-2px';
+      if (i === 0) line.style.marginBottom = '1px';
+    });
+  });
+
+  clone.querySelectorAll('.depth-player-meta').forEach(el => {
+    el.style.overflow = 'visible';
+    el.style.whiteSpace = 'nowrap';
+    el.style.marginTop = '4px';
+    el.style.display = 'flex';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    el.style.gap = '4px';
+  });
+
+  clone.querySelectorAll('.depth-meta-text').forEach(el => {
+    el.style.position = 'relative';
+    el.style.top = '-4px';
+  });
+
+  clone.querySelectorAll('.depth-meta-badge').forEach(badge => {
+    const txt = badge.textContent;
+    badge.style.display = 'inline-block';
+    badge.style.height = '16px';
+    badge.style.lineHeight = '16px';
+    badge.style.padding = '0 5px';
+    badge.style.boxSizing = 'border-box';
+badge.innerHTML = '<span style="position:relative; top:-4px; display:inline-block; line-height:1;">' + txt + '</span>';
+  });
+
+  // 3. FIX SỐ ÁO Ô VÀNG & SỐ CẦU THỦ Ô XÁM: Bỏ flex, căn giữa bằng span nâng -6px
+  clone.querySelectorAll('.depth-jersey-badge').forEach(el => {
+    const txt = el.textContent.trim();
+    el.style.display = 'block';
+    el.style.height = '20px';
+    el.style.lineHeight = '20px';
+    el.style.minWidth = '22px';
+    el.style.padding = '0 5px';
+    el.style.textAlign = 'center';
+    el.style.boxSizing = 'border-box';
+    el.innerHTML = '<span style="position:relative; top:-6px; display:inline-block; line-height:1;">' + txt + '</span>';
+  });
+
+  clone.querySelectorAll('.depth-slot-count').forEach(el => {
+    const txt = el.textContent.trim();
+    el.style.display = 'block';
+    el.style.height = '20px';
+    el.style.lineHeight = '20px';
+    el.style.minWidth = '22px';
+    el.style.padding = '0 6px';
+    el.style.textAlign = 'center';
+    el.style.boxSizing = 'border-box';
+    el.innerHTML = '<span style="position:relative; top:-6px; display:inline-block; line-height:1;">' + txt + '</span>';
+  });
+
+  clone.querySelectorAll('.depth-slot-title, .depth-avatar-num').forEach(el => {
+    el.style.position = 'relative';
+    el.style.top = '-3px';
+    el.style.display = 'inline-block';
+  });
+
+  document.body.appendChild(clone);
+  const canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#0f5629', useCORS: true });
+  document.body.removeChild(clone);
+
+  const link = document.createElement('a');
+  const safeName = (team?.name || 'Team').replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF-]+/g, '_');
+  link.download = 'SquadDepth_' + safeName + '.png';
+  link.href = canvas.toDataURL('image/png', 1.0);
+  link.click();
+  showToast('✅ Đã xuất ảnh Squad Depth!', 'success');
+}
+
+// 5. Gắn các sự kiện toolbar của tab Cầu thủ
+document.getElementById('squad-search-input')?.addEventListener('input', (e) => {
+  squadSearchText = e.target.value || '';
+  const team = getActiveTeam();
+  if (team) renderSquadLeftList(team);
+});
+
+document.querySelectorAll('[data-squad-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    squadFilterPos = btn.dataset.squadFilter;
+    document.querySelectorAll('[data-squad-filter]').forEach(b => {
+      b.className = b.dataset.squadFilter === squadFilterPos
+        ? 'h-7 rounded-lg bg-emerald-600 text-white'
+        : 'h-7 rounded-lg bg-slate-950 text-slate-400 border border-slate-800';
+    });
+    const team = getActiveTeam();
+    if (team) renderSquadLeftList(team);
+  });
+});
+
+document.getElementById('depth-formation-select')?.addEventListener('change', (e) => {
+  const team = getActiveTeam();
+  if (!team) return;
+  const dc = ensureDepthChartState(team);
+  dc.formation = e.target.value;
+  saveState();
+  renderDepthPitch(team);
+});
+
+document.getElementById('btn-depth-autofill')?.addEventListener('click', autoFillDepthFromHistory);
+
+document.getElementById('btn-depth-clear')?.addEventListener('click', () => {
+  const team = getActiveTeam();
+  if (!team) return;
+  if (!confirm('Xóa toàn bộ cầu thủ khỏi sơ đồ Squad Depth?')) return;
+  ensureDepthChartState(team).slots = {};
+  saveState();
+  renderDepthPitch(team);
+});
+
+document.getElementById('btn-export-depth-img')?.addEventListener('click', exportDepthChartImage);
 </script>
 </body>
 </html>
