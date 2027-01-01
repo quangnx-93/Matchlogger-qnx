@@ -3121,14 +3121,42 @@ function saveRosterPlayer() {
       document.getElementById('btn-save-roster-player').textContent = '+ Thêm cầu thủ vào đội';
       document.getElementById('btn-cancel-roster-edit').classList.add('hidden');
     }
-
+document.querySelector('[data-action="open-add-player"]')?.addEventListener('click', () => {
+  if (typeof openRosterModal === 'function') {
+    openRosterModal();
+  } else {
+    const manageBtn = Array.from(document.querySelectorAll('button'))
+      .find(b => b.textContent.includes('Quản lý cầu thủ'));
+    if (manageBtn) manageBtn.click();
+  }
+  if (typeof cancelRosterEdit === 'function') cancelRosterEdit();
+  setTimeout(() => {
+    document.getElementById('roster-input-name')?.focus();
+  }, 150);
+});
 
     function renderRosterModalList() {
       const team = getActiveTeam();
       const list = document.getElementById('roster-modal-list');
       if (!team || !list) return;
       const sorted = sortPlayersByPosAndNumber(team.players || []);
-      list.innerHTML = sorted.map(p => {
+      const posOrder = { GK: 1, DF: 2, MF: 3, FW: 4 };
+
+const sortedRoster = [...(team.players || [])].sort((a, b) => {
+  // 1. Đẩy toàn bộ cầu thủ ĐÃ ẨN xuống dưới cùng danh sách
+  const hideA = (a.hidden || a.isHidden) ? 1 : 0;
+  const hideB = (b.hidden || b.isHidden) ? 1 : 0;
+  if (hideA !== hideB) return hideA - hideB;
+
+  // 2. Trong cùng nhóm (Hiện / Ẩn): xếp theo vị trí GK -> DF -> MF -> FW
+  const posA = posOrder[a.pos] || 99;
+  const posB = posOrder[b.pos] || 99;
+  if (posA !== posB) return posA - posB;
+
+  // 3. Trong cùng vị trí: xếp theo số áo tăng dần
+  return (parseInt(a.number, 10) || 999) - (parseInt(b.number, 10) || 999);
+});
+      list.innerHTML = sortedRoster.map(p => {
         const badge = getPosBadgeColors(p.pos);
         return `
           <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 ${p.hidden ? 'opacity-50' : ''}">
@@ -8588,6 +8616,12 @@ function renderPlayersTab() {
 
 // 1. Vẽ cột trái: Danh sách toàn đội (Đã fix lọc p.pos + thêm nút Sửa ✏️ + cuộn gọn)
 function renderSquadLeftList(team) {
+  const POS_BADGE_CLASS = {
+  GK: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+  DF: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+  MF: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+  FW: 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+};
   const listEl = document.getElementById('squad-player-list');
   const countEl = document.getElementById('squad-count-label');
   if (!listEl) return;
@@ -8637,8 +8671,9 @@ function renderSquadLeftList(team) {
             ${getFootBadge(p.preferredFoot)}
           </div>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-            <span class="font-bold text-sky-400">${esc(posLabel)}</span>
-            ${meta ? `<span>• ${esc(meta)}</span>` : ''}
+<span class="px-1.5 py-0.5 rounded border text-[9px] font-black leading-none ${POS_BADGE_CLASS[p.pos] || 'bg-slate-800 text-slate-300 border-slate-700'}">
+  ${p.pos || ''}
+</span>
           </div>
         </div>
 
