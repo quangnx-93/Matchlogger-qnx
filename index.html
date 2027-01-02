@@ -32,6 +32,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
 
+  <!-- ExcelJS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -5610,7 +5613,292 @@ function commitSubEvent(playerInId) {
       return dateStr;
     }
 
+async function exportMatchReportExcel(match) {
+  if (!match) {
+    showToast('Chưa có dữ liệu trận đấu để xuất!', 'danger');
+    return;
+  }
+  if (typeof ExcelJS === 'undefined') {
+    showToast('Chưa tải được thư viện ExcelJS! Kiểm tra lại Bước 1.', 'danger');
+    return;
+  }
+
+  const team = state.teams.find(t => t.id === match.teamId) || getActiveTeam();
+  const teamName = team?.name || 'PVF FC';
+  const opponent = match.opponent || 'Đối thủ';
+  const totalDuration = (match.halfDuration || 45) * 2;
+  const playersMap = {};
+  (team?.players || []).forEach(p => { playersMap[p.id] = p; });
+  const getPlayerName = (id) => {
+    if (!id) return '';
+    return playersMap[id]?.name || '';
+  };
+
+  // --- LẤY TÊN GIẢI ĐẤU (giống hàm exportMatchCSV gốc) ---
+  const isTour = match.matchType === 'tournament';
+  const tour = (state.tournaments || []).find(t => t.id === match.tournamentId);
+  const year = (match.date || todayISO()).split('-')[0] || '2026';
+  const q = typeof getQuarterFromDate === 'function' ? getQuarterFromDate(match.date) : '';
+  const tourName = isTour ? (tour ? tour.name : 'Giải đấu') : `Giao hữu Q${q}/${year}`;
+  const roundName = isTour ? (match.round || '') : 'Giao hữu';
+
+  // --- TÍNH TỶ SỐ & LỌC SỰ KIỆN ---
+  const events = match.events || [];
+  const goalsFor = events
+    .filter(e => e.type === 'goal')
+    .sort((a, b) => (a.minute || 0) - (b.minute || 0));
+  const goalsAgainst = events
+    .filter(e => e.type === 'conceded' || e.type === 'goal_against' || e.type === 'opp_goal')
+    .sort((a, b) => (a.minute || 0) - (b.minute || 0));
+  const cards = events.filter(e => e.type === 'yellow' || e.type === 'red');
+
+  const scoreStr = `${teamName} ${goalsFor.length}-${goalsAgainst.length} ${opponent}`;
+
+  // --- KHỞI TẠO WORKBOOK & SHEET ---
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Match Report', {
+    views: [{ showGridLines: true }]
+  });
+
+  // Độ rộng các cột A -> K
+  ws.columns = [
+    { key: 'A', width: 15 },
+    { key: 'B', width: 24 },
+    { key: 'C', width: 9 },
+    { key: 'D', width: 10 },
+    { key: 'E', width: 32 },
+    { key: 'F', width: 16 },
+    { key: 'G', width: 16 },
+    { key: 'H', width: 16 },
+    { key: 'I', width: 22 },
+    { key: 'J', width: 12 },
+    { key: 'K', width: 14 },
+  ];
+
+  // Style helpers
+  const thinBorder = {
+    top: { style: 'thin' }, left: { style: 'thin' },
+    bottom: { style: 'thin' }, right: { style: 'thin' }
+  };
+  const setCellStyle = (cell, { bg, color = '000000', bold = false, italic = false, size = 10, align = 'center', wrap = true, border = thinBorder } = {}) => {
+    cell.font = { name: 'Arial', size, bold, italic, color: { argb: color } };
+    cell.alignment = { vertical: 'middle', horizontal: align, wrapText: wrap };
+    if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+    if (border) cell.border = border;
+  };
+  const styleMergedRange = (range, opts) => {
+    ws.mergeCells(range);
+    const [start, end] = range.split(':');
+    const cStart = ws.getCell(start).col;
+    const rStart = ws.getCell(start).row;
+    const cEnd = ws.getCell(end).col;
+    const rEnd = ws.getCell(end).row;
+    for (let r = rStart; r <= rEnd; r++) {
+      for (let c = cStart; c <= cEnd; c++) {
+        setCellStyle(ws.getCell(r, c), opts);
+      }
+    }
+  };
+
+  // --- 1. TIÊU ĐỀ (DÒNG 2 - 3) ---
+  ws.getRow(2).height = 24;
+  ws.getRow(3).height = 20;
+  styleMergedRange('A2:K2', { size: 15, bold: true, border: null });
+  ws.getCell('A2').value = 'BÁO CÁO SAU TRẬN ĐẤU';
+  styleMergedRange('A3:K3', { size: 12, italic: true, border: null });
+  ws.getCell('A3').value = 'MATCH REPORT';
+
+  // --- 2. THÔNG TIN CHUNG (DÒNG 5 - 10) ---
+  const infoRows = [
+    { r1: 5, r2: 6, l1: 'THỜI GIAN\nDATE AND TIME', v1: match.date || '', l2: 'ĐỊA ĐIỂM\nVENUE', v2: match.venue || '' },
+    { r1: 7, r2: 8, l1: 'GIẢI ĐẤU\nMATCH INFO', v1: tourName, l2: 'VÒNG ĐẤU\nROUND', v2: roundName },
+    { r1: 9, r2: 10, l1: 'THỜI LƯỢNG TRẬN ĐẤU', v1: totalDuration, l2: 'KẾT QUẢ\nRESULT', v2: scoreStr },
+  ];
+  infoRows.forEach(info => {
+    ws.getRow(info.r1).height = 17;
+    ws.getRow(info.r2).height = 17;
+    styleMergedRange(`A${info.r1}:A${info.r2}`, { bg: 'DCE6F1', bold: true, size: 9 });
+    ws.getCell(`A${info.r1}`).value = info.l1;
+
+    styleMergedRange(`B${info.r1}:D${info.r2}`, { size: 10, bold: false });
+    ws.getCell(`B${info.r1}`).value = info.v1;
+
+    styleMergedRange(`E${info.r1}:E${info.r2}`, { bg: 'DCE6F1', bold: true, size: 9 });
+    ws.getCell(`E${info.r1}`).value = info.l2;
+
+    styleMergedRange(`F${info.r1}:H${info.r2}`, { size: 10, bold: info.r1 === 9 });
+    ws.getCell(`F${info.r1}`).value = info.v2;
+  });
+
+  // --- 3. BÀN THẮNG & BÀN THUA (Bắt đầu từ dòng 12) ---
+  let curRow = 12;
+  ws.getRow(curRow).height = 20;
+  styleMergedRange(`A${curRow}:E${curRow}`, { bg: '00B050', color: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`A${curRow}`).value = 'BÀN THẮNG - GOAL SCORED';
+  styleMergedRange(`F${curRow}:H${curRow}`, { bg: 'FF0000', color: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`F${curRow}`).value = 'BÀN THUA - GOAL CONCEDED';
+
+  curRow++;
+  ws.getRow(curRow).height = 28;
+  setCellStyle(ws.getCell(`A${curRow}`), { bg: '00B050', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`A${curRow}`).value = 'Kiến tạo\nAssist';
+  setCellStyle(ws.getCell(`B${curRow}`), { bg: '00B050', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`B${curRow}`).value = 'Ghi bàn\nScore';
+  setCellStyle(ws.getCell(`C${curRow}`), { bg: '00B050', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`C${curRow}`).value = 'Phút\nMinutes';
+  styleMergedRange(`D${curRow}:E${curRow}`, { bg: '00B050', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`D${curRow}`).value = 'Mô tả\nDescription';
+
+  setCellStyle(ws.getCell(`F${curRow}`), { bg: 'FF0000', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`F${curRow}`).value = 'Phút';
+  styleMergedRange(`G${curRow}:H${curRow}`, { bg: 'FF0000', color: 'FFFFFF', bold: true, size: 9 });
+  ws.getCell(`G${curRow}`).value = 'Mô tả\nDescription';
+
+  const maxGoalRows = Math.max(goalsFor.length, goalsAgainst.length, 3);
+  for (let i = 0; i < maxGoalRows; i++) {
+    curRow++;
+    ws.getRow(curRow).height = 26;
+    const gf = goalsFor[i];
+    const ga = goalsAgainst[i];
+
+    // Tự động lấy tên người ghi bàn & kiến tạo dù lưu ở tên biến nào
+    const scorerId = gf ? (gf.playerId || gf.scorerId || gf.scorer) : null;
+    const assistId = gf ? (gf.assistId || gf.assisterId || gf.assist) : null;
+
+    setCellStyle(ws.getCell(`A${curRow}`), { bg: 'C6E0B4', size: 9 });
+    ws.getCell(`A${curRow}`).value = assistId ? getPlayerName(assistId) : '';
+    setCellStyle(ws.getCell(`B${curRow}`), { bg: 'C6E0B4', size: 9 });
+    ws.getCell(`B${curRow}`).value = scorerId ? getPlayerName(scorerId) : '';
+    setCellStyle(ws.getCell(`C${curRow}`), { bg: 'C6E0B4', size: 9 });
+    ws.getCell(`C${curRow}`).value = gf ? `${gf.minute}'` : '';
+    styleMergedRange(`D${curRow}:E${curRow}`, { bg: 'C6E0B4', size: 9 });
+    ws.getCell(`D${curRow}`).value = gf?.note || gf?.desc || '';
+
+    setCellStyle(ws.getCell(`F${curRow}`), { bg: 'F8CBAD', size: 9 });
+    ws.getCell(`F${curRow}`).value = ga ? `${ga.minute}'` : '';
+    styleMergedRange(`G${curRow}:H${curRow}`, { bg: 'F8CBAD', size: 9 });
+    ws.getCell(`G${curRow}`).value = ga?.note || ga?.desc || '';
+  }
+
+  // --- 4. ĐỘI HÌNH RA SÂN & THAY NGƯỜI ---
+  curRow += 2;
+  ws.getRow(curRow).height = 20;
+  styleMergedRange(`A${curRow}:E${curRow}`, { bg: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`A${curRow}`).value = 'ĐỘI HÌNH RA SÂN - LINE UP';
+  styleMergedRange(`F${curRow}:H${curRow}`, { bg: '0070C0', color: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`F${curRow}`).value = 'THAY NGƯỜI - SUBSTITUTION';
+  styleMergedRange(`I${curRow}:K${curRow}`, { bg: '0070C0', color: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`I${curRow}`).value = 'THAY NGƯỜI - SUBSTITUTION';
+
+  curRow++;
+  ws.getRow(curRow).height = 28;
+  setCellStyle(ws.getCell(`A${curRow}`), { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`A${curRow}`).value = 'Vị trí\nPosition';
+  styleMergedRange(`B${curRow}:D${curRow}`, { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`B${curRow}`).value = 'Họ tên\nName';
+  setCellStyle(ws.getCell(`E${curRow}`), { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`E${curRow}`).value = 'Phút thi đấu\nPlayed Minutes';
+
+  styleMergedRange(`F${curRow}:G${curRow}`, { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`F${curRow}`).value = 'Họ tên\nName';
+  setCellStyle(ws.getCell(`H${curRow}`), { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`H${curRow}`).value = 'Phút thi đấu\nPlayed Minutes';
+
+  styleMergedRange(`I${curRow}:J${curRow}`, { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`I${curRow}`).value = 'Họ tên\nName';
+  setCellStyle(ws.getCell(`K${curRow}`), { bg: 'DDEBF7', bold: true, size: 9 });
+  ws.getCell(`K${curRow}`).value = 'Phút thi đấu\nPlayed Minutes';
+
+  // Tự động lấy danh sách 11 cầu thủ đá chính dù lưu ở mảng hay object
+  let starters = [];
+  const rawLineup = match.startingLineup || match.starters || match.lineup || match.xi;
+  if (Array.isArray(rawLineup)) {
+    starters = rawLineup.map(item => (typeof item === 'object' ? item?.playerId || item?.id : item)).filter(Boolean);
+  } else if (rawLineup && typeof rawLineup === 'object') {
+    starters = Object.values(rawLineup).filter(Boolean);
+  }
+  starters = starters.slice(0, 11).reverse();
+
+  const subs = events
+    .filter(e => e.type === 'sub' || e.type === 'substitution')
+    .sort((a, b) => (a.minute || 0) - (b.minute || 0));
+
+  for (let i = 0; i < 11; i++) {
+    curRow++;
+    ws.getRow(curRow).height = 19;
+    const starterId = starters[i];
+    const chain = [];
+    if (starterId) {
+      let currentId = starterId;
+      let startMin = 0;
+      subs.forEach(s => {
+        const outId = s.playerOutId || s.outId || s.playerOut;
+        const inId = s.playerInId || s.inId || s.playerIn;
+        if (outId === currentId) {
+          chain.push({ name: getPlayerName(currentId), mins: Math.max(0, (s.minute || 0) - startMin) });
+          currentId = inId;
+          startMin = s.minute || 0;
+        }
+      });
+      chain.push({ name: getPlayerName(currentId), mins: Math.max(0, totalDuration - startMin) });
+    }
+
+    const s0 = chain[0] || { name: '', mins: '' };
+    const s1 = chain[1] || { name: '', mins: '' };
+    const s2 = chain[2] || { name: '', mins: '' };
+
+    setCellStyle(ws.getCell(`A${curRow}`), { bg: 'FFFFFF', size: 9 });
+    ws.getCell(`A${curRow}`).value = i + 1;
+    styleMergedRange(`B${curRow}:D${curRow}`, { bg: 'FFFFFF', size: 9 });
+    ws.getCell(`B${curRow}`).value = s0.name;
+    setCellStyle(ws.getCell(`E${curRow}`), { bg: 'FFFFFF', size: 9 });
+    ws.getCell(`E${curRow}`).value = s0.mins;
+
+    styleMergedRange(`F${curRow}:G${curRow}`, { bg: 'DDEBF7', size: 9 });
+    ws.getCell(`F${curRow}`).value = s1.name;
+    setCellStyle(ws.getCell(`H${curRow}`), { bg: 'DDEBF7', size: 9 });
+    ws.getCell(`H${curRow}`).value = s1.mins;
+
+    styleMergedRange(`I${curRow}:J${curRow}`, { bg: 'DDEBF7', size: 9 });
+    ws.getCell(`I${curRow}`).value = s2.name;
+    setCellStyle(ws.getCell(`K${curRow}`), { bg: 'DDEBF7', size: 9 });
+    ws.getCell(`K${curRow}`).value = s2.mins;
+  }
+
+  // --- 5. THẺ PHẠT ---
+  curRow += 2;
+  ws.getRow(curRow).height = 19;
+  styleMergedRange(`A${curRow}:D${curRow}`, { bg: 'FFFFFF', bold: true, size: 10 });
+  ws.getCell(`A${curRow}`).value = 'Thẻ phạt';
+
+  const maxCardRows = Math.max(cards.length, 2);
+  for (let i = 0; i < maxCardRows; i++) {
+    curRow++;
+    ws.getRow(curRow).height = 19;
+    const c = cards[i];
+    const cardPid = c ? (c.playerId || c.player) : null;
+    setCellStyle(ws.getCell(`A${curRow}`), { bg: 'FFFFFF', size: 9 });
+    ws.getCell(`A${curRow}`).value = i + 1;
+    styleMergedRange(`B${curRow}:C${curRow}`, { bg: 'FFFFFF', size: 9 });
+    ws.getCell(`B${curRow}`).value = c ? `${getPlayerName(cardPid)} (${c.minute}')` : '';
+    setCellStyle(ws.getCell(`D${curRow}`), { bg: c?.type === 'red' ? 'FF0000' : 'FFFF00', size: 9 });
+  }
+
+  // --- XUẤT FILE .XLSX ---
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const link = document.createElement('a');
+  const safeOpp = opponent.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF-]+/g, '_');
+  link.href = URL.createObjectURL(blob);
+  link.download = `MatchReport_${safeOpp}_${match.date || 'match'}.xlsx`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+
+  showToast('✅ Đã xuất báo cáo Excel đúng template!', 'success');
+}
+
     function exportMatchCSV(match) {
+      return exportMatchReportExcel(match);
       const team = state.teams.find(t => t.id === match.teamId) || getActiveTeam();
       const teamName = team?.name || 'Đội nhà';
       const oppName = match.opponent || 'Đối thủ';
@@ -9005,17 +9293,28 @@ async function exportDepthChartImage() {
 
   // KHÔI PHỤC BỐ CỤC Ô VỊ TRÍ & THẺ CẦU THỦ KHI XUẤT ẢNH (giống bản đẹp SquadDepth_U19_PVF (25))
   clone.querySelectorAll('[data-depth-slot]').forEach(slotEl => {
+    const pos = slotEl.getAttribute('data-depth-slot');
+    const cardCount = slotEl.querySelectorAll('.depth-player-card').length;
+
+    // 2. ẨN HOÀN TOÀN BẢNG ĐEN CỦA CÁC VỊ TRÍ TRỐNG (dùng visibility:hidden để giữ nguyên bố cục đội hình)
+    if (cardCount === 0) {
+      slotEl.style.visibility = 'hidden';
+      slotEl.style.pointerEvents = 'none';
+      return;
+    }
+
     slotEl.style.flex = '0 1 auto';
     slotEl.style.width = 'auto';
     slotEl.style.minWidth = '250px';
-    slotEl.style.maxWidth = '420px';
+    slotEl.style.maxWidth = pos === 'GK' ? '720px' : '420px';
     slotEl.style.padding = '10px';
 
     // Chuyển grid-cols-3 trên web về lại flex tụ giữa khi xuất ảnh
-    const listWrap = slotEl.querySelector('.grid-cols-3, .flex-wrap');
+    const listWrap = slotEl.querySelector('.grid-cols-3, .grid-cols-5, .flex-wrap');
     if (listWrap) {
       listWrap.style.display = 'flex';
-      listWrap.style.flexWrap = 'wrap';
+      // 1. Riêng GK cho tối đa 5 thủ môn trên 1 hàng ngang (không xuống dòng khi <= 5 người)
+      listWrap.style.flexWrap = (pos === 'GK' && cardCount <= 5) ? 'nowrap' : 'wrap';
       listWrap.style.justifyContent = 'center';
       listWrap.style.alignItems = 'flex-start';
       listWrap.style.gap = '10px';
@@ -9059,6 +9358,12 @@ async function exportDepthChartImage() {
       defRow.style.display = 'block';
     }
 
+    // Nếu ô hậu vệ này trống -> giữ ẩn để không hiện bảng đen
+    if (slotEl.querySelectorAll('.depth-player-card').length === 0) {
+      slotEl.style.visibility = 'hidden';
+      return;
+    }
+
     // Khóa cứng trung điểm (left % + translateX -50%) -> thêm người sẽ tự nở đều sang 2 bên
     slotEl.style.position = 'absolute';
     slotEl.style.left = defCenters[pos];
@@ -9070,7 +9375,7 @@ async function exportDepthChartImage() {
     slotEl.style.padding = '8px 6px';
     slotEl.style.width = 'max-content';
 
-    const listWrap = slotEl.querySelector('.grid-cols-3, .flex-wrap');
+    const listWrap = slotEl.querySelector('.grid-cols-3, .grid-cols-5, .flex-wrap');
     if (listWrap) {
       listWrap.style.gap = '6px';
     }
